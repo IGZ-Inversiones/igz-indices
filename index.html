@@ -1,0 +1,556 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Informe de cartera · IGZ</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<style>
+/* Informe de cartera IGZ: el cliente ve resultado vs riesgo asumido, medido según el momento de cada decisión. */
+:root{--navy:#122052;--green:#00bf63;--ok:#067a3e;--red:#b3261e;--gold:#b8860b;--grey:#8a94a6;--ink:#1d2433;--muted:#667085;--line:#e4e7ec;--bg:#f5f6f8;--card:#fff}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.5 Inter,system-ui,-apple-system,Segoe UI,Roboto,sans-serif;overflow-x:clip}
+.wrap{max-width:1120px;margin:0 auto;padding:24px 18px 48px}
+header.top{display:flex;justify-content:space-between;align-items:flex-end;gap:16px;flex-wrap:wrap;border-bottom:3px solid var(--navy);padding-bottom:12px}
+h1{margin:0;font-size:clamp(22px,3vw,28px);line-height:1.15;color:var(--navy)}
+.sub{color:var(--muted);font-size:14px}
+.brand{font-weight:800;letter-spacing:.04em;color:var(--navy);text-align:right}.brand small{display:block;font-weight:500;letter-spacing:0;color:var(--muted)}
+.card{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:16px 18px}
+.k{font-size:12.5px;color:var(--muted);font-weight:500}
+.v{font-size:clamp(24px,3vw,30px);font-weight:800;margin-top:2px;font-variant-numeric:tabular-nums;white-space:nowrap}
+.note{font-size:13px;color:var(--muted);margin-top:4px}
+.pos{color:var(--ok)}.neg{color:var(--red)}
+button,.btn{font:inherit;font-weight:600;border-radius:9px;border:1px solid var(--navy);background:var(--navy);color:#fff;padding:10px 16px;min-height:44px;cursor:pointer}
+button.ghost{background:#fff;color:var(--navy)}
+button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid #9db4ff;outline-offset:2px}
+input,select{font:inherit;font-size:16px;padding:9px 10px;border:1px solid #cfd4dc;border-radius:9px;background:#fff;color:var(--ink);min-height:44px;width:100%}
+label.f{display:block;font-size:13px;font-weight:600;color:var(--muted);margin-bottom:4px}
+.hidden{display:none!important}
+@media print{body{background:#fff}.wrap{padding:0}.noprint{display:none!important}.card{break-inside:avoid}}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<div class="wrap">
+<header class="top">
+  <div><h1 id="titulo">Informe de cartera</h1><div class="sub" id="subtitulo">Soltá el Excel de Movimientos de Balanz para armar el informe</div></div>
+  <div class="brand">IGZ INVERSIONES<small>Ignacio Gómez · 221-4773484</small></div>
+</header>
+
+<style>
+.setup{display:grid;grid-template-columns:1.4fr 1fr;gap:16px;margin-top:20px}
+.drop{border:2px dashed #b9c2d3;border-radius:14px;background:#fff;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;padding:36px 20px;min-height:230px;cursor:pointer;transition:border-color .15s,background .15s}
+.drop.on{border-color:var(--navy);background:#eef2ff}
+.drop b{font-size:18px;color:var(--navy)}
+.drop svg{margin-bottom:10px}
+.fields{display:grid;gap:12px}
+.row2{display:grid;grid-template-columns:1fr 110px;gap:10px}
+.status{font-size:13px;color:var(--muted);margin-top:12px}
+.status .dot{display:inline-block;width:8px;height:8px;border-radius:50%;background:#c0c6d0;margin-right:6px;vertical-align:1px}
+.status .dot.ok{background:var(--green)}.status .dot.ko{background:var(--red)}
+.files{font-size:13px;margin-top:8px;color:var(--ink)}
+.err{color:var(--red);font-size:14px;margin-top:10px}
+@media(max-width:760px){.setup{grid-template-columns:1fr}}
+</style>
+<section class="setup noprint" id="setup">
+  <label class="drop" id="drop" for="file">
+    <svg width="44" height="44" viewBox="0 0 24 24" fill="none" stroke="#122052" stroke-width="1.6" aria-hidden="true"><path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z"/><path d="M14 3v5h5M12 18v-6M9 15l3 3 3-3"/></svg>
+    <b>Soltá acá el Excel de Movimientos de Balanz</b>
+    <span class="note">o hacé clic para elegirlo · si la cuenta tiene más de 1.000 movimientos, soltá todos los tramos juntos</span>
+    <input type="file" id="file" accept=".xlsx,.xls,.csv" multiple class="hidden">
+    <div class="files" id="files"></div>
+    <div class="err" id="err"></div>
+  </label>
+  <div class="card fields">
+    <div><label class="f" for="cliente">Cliente</label><input id="cliente" placeholder="Nombre del cliente"></div>
+    <div class="row2">
+      <div><label class="f" for="perfil">Perfil de riesgo</label>
+        <select id="perfil"><option>Conservador</option><option selected>Moderado</option><option>Agresivo</option></select></div>
+      <div><label class="f" for="limite">Caída máx. %</label><input id="limite" type="number" step="1" min="1" max="80" inputmode="decimal"></div>
+    </div>
+    <div><label class="f" for="desde">Medir desde (opcional)</label><input id="desde" type="date"></div>
+    <div class="status" id="status"><span class="dot"></span>Cargando precios…</div>
+  </div>
+</section>
+
+<style>
+.grid{display:grid;grid-template-columns:1.35fr 1fr 1fr 1fr;gap:14px;margin:20px 0 6px}
+.estado{border-left:6px solid var(--grey)}.estado.ok{border-left-color:var(--green)}.estado.ko{border-left-color:var(--red)}
+.estado .v{font-size:19px;white-space:normal;line-height:1.25}.estado.ok .v{color:var(--ok)}.estado.ko .v{color:var(--red)}
+.lead{font-size:17px;margin:16px 2px 12px;max-width:80ch}
+.chart{padding:14px 10px 6px}
+.fig{position:relative;height:440px}
+.fig svg{position:absolute;inset:0;width:100%;height:100%;overflow:visible}
+.legend{display:flex;gap:18px;flex-wrap:wrap;font-size:13px;color:var(--muted);padding:2px 8px 6px}
+.legend i{display:inline-block;width:18px;height:3px;border-radius:2px;margin-right:6px;vertical-align:4px}
+.two{display:grid;grid-template-columns:1.35fr 1fr;gap:14px;margin-top:14px}
+table{width:100%;border-collapse:collapse;font-variant-numeric:tabular-nums}
+th,td{padding:9px 8px;border-bottom:1px solid var(--line);text-align:right;white-space:nowrap}
+th:first-child,td:first-child{text-align:left;white-space:normal}
+th{font-size:12.5px;color:var(--muted);font-weight:600}
+td:nth-child(2){font-weight:700;color:var(--navy)}
+ul.dec{list-style:none;margin:8px 0 0;padding:0;max-height:260px;overflow:auto}
+ul.dec li{padding:6px 0;border-bottom:1px solid var(--line);font-size:13.5px}
+ul.dec b{color:var(--navy)}
+details{margin-top:14px}
+summary{cursor:pointer;font-weight:600;color:var(--navy);min-height:44px;display:flex;align-items:center}
+.diag li{font-size:13.5px;margin:4px 0}
+textarea{width:100%;font:13px/1.4 ui-monospace,Menlo,Consolas,monospace;border:1px solid #cfd4dc;border-radius:8px;padding:8px;min-height:90px}
+.acciones{display:flex;gap:10px;flex-wrap:wrap;justify-content:flex-end;margin-top:18px}
+footer{margin-top:18px;font-size:12px;color:var(--muted)}
+@media(max-width:900px){.grid{grid-template-columns:1fr 1fr}.estado{grid-column:1/-1}.two{grid-template-columns:1fr}}
+@media(max-width:520px){.grid{grid-template-columns:1fr}.fig{height:380px}th,td{padding:8px 4px;font-size:13px}}
+</style>
+<section id="informe" class="hidden">
+  <div class="grid">
+    <div class="card estado" id="cEstado"><div class="k" id="eK"></div><div class="v" id="eV"></div><div class="note" id="eN"></div></div>
+    <div class="card"><div class="k">Peor caída de la cartera</div><div class="v neg" id="kDD"></div><div class="note" id="kDDn"></div></div>
+    <div class="card"><div class="k">Rendimiento anual de la gestión</div><div class="v" id="kR"></div><div class="note" id="kRn"></div></div>
+    <div class="card"><div class="k">Diferencia vs S&amp;P 500</div><div class="v" id="kD"></div><div class="note" id="kDn"></div></div>
+  </div>
+  <p class="lead" id="lead"></p>
+  <div class="card chart">
+    <div class="legend"><span><i style="background:var(--navy)"></i>Cartera</span><span><i style="background:var(--grey)"></i>S&amp;P 500 con los mismos aportes</span><span><i style="background:var(--gold)"></i>Bonos del Tesoro EE.UU. con los mismos aportes</span><span><i style="background:var(--red);opacity:.5"></i>Caída desde máximos</span></div>
+    <div class="fig"><svg id="svg" role="img" aria-label="Evolución de la cartera y caída desde máximos"></svg></div>
+  </div>
+  <div class="two">
+    <div class="card">
+      <div style="overflow-x:auto"><table><thead><tr><th></th><th>Cartera</th><th>S&amp;P 500</th><th>Tesoro EE.UU.</th></tr></thead><tbody id="tabla"></tbody></table></div>
+      <div class="note" id="captura" style="margin-top:10px"></div>
+    </div>
+    <div class="card">
+      <div class="k">Cómo medimos el rendimiento</div>
+      <p style="margin:6px 0 4px;font-size:14px">No es punta a punta: cada aporte, retiro y decisión se toma en su fecha real, y el S&amp;P 500 y los bonos del Tesoro reciben <b>los mismos aportes en las mismas fechas</b>. La <b>gestión</b> mide las decisiones; el <b>rendimiento del cliente</b> suma el efecto de cuándo entró y salió la plata.</p>
+      <div class="k" style="margin-top:12px">Decisiones principales</div>
+      <ul class="dec" id="decis"></ul>
+    </div>
+  </div>
+  <details class="card noprint" id="diagBox"><summary>Calidad de los datos</summary><ul class="diag" id="diag"></ul>
+    <div id="faltan" class="hidden"><p class="note">Especies sin precio de mercado (se valuaron al precio de su última operación). Para que la próxima vez tengan precio diario, agregá estas líneas al archivo <b>tickers_ba.txt</b> del repo igz-indices:</p>
+    <textarea id="faltanTxt" readonly></textarea><button class="ghost" id="copiar" type="button">Copiar</button></div>
+  </details>
+  <div class="acciones noprint"><button class="ghost" id="nuevo" type="button">Nuevo informe</button><button id="imprimir" type="button">Imprimir / PDF</button></div>
+  <footer id="pie"></footer>
+</section>
+</div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+<script>
+{
+const BASE = "https://raw.githubusercontent.com/IGZ-Inversiones/igz-indices/main/data/";
+const PERFILES = {Conservador: 5, Moderado: 10, Agresivo: 20};
+const $ = id => document.getElementById(id);
+const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const store = {get(k){try{return JSON.parse(localStorage.getItem("igz-inf-" + k))}catch(e){return null}}, set(k, v){try{localStorage.setItem("igz-inf-" + k, JSON.stringify(v))}catch(e){}}};
+
+// ---------- formato
+const nf1 = new Intl.NumberFormat("es-AR", {minimumFractionDigits: 1, maximumFractionDigits: 1});
+const nf0 = new Intl.NumberFormat("es-AR", {maximumFractionDigits: 0});
+const pct = (x, s) => x == null || !isFinite(x) ? "n/d" : (s && x > 0 ? "+" : "") + nf1.format(x * 100) + "%";
+const pp = x => (Math.abs(x) < 0.0005 ? "" : x > 0 ? "+" : "") + nf1.format(Math.abs(x) < 0.0005 ? 0 : x * 100) + " pp";
+const usd = x => "USD " + nf0.format(x);
+const MES = ["ene","feb","mar","abr","may","jun","jul","ago","sep","oct","nov","dic"];
+const fDate = s => s.slice(8, 10) + "/" + s.slice(5, 7) + "/" + s.slice(0, 4);
+
+// ---------- fechas (todo en ISO yyyy-mm-dd, aritmética en UTC)
+const toDay = s => Date.UTC(+s.slice(0, 4), +s.slice(5, 7) - 1, +s.slice(8, 10)) / 864e5;
+const fromDay = n => new Date(n * 864e5).toISOString().slice(0, 10);
+function parseDate(v){
+  if (v == null || v === "") return null;
+  if (v instanceof Date && !isNaN(v)) { const d = new Date(v.getTime() + 12 * 3600e3); return d.getFullYear() + "-" + String(d.getMonth() + 1).padStart(2, "0") + "-" + String(d.getDate()).padStart(2, "0"); }
+  if (typeof v === "number" && v > 20000 && v < 80000) return fromDay(Math.round(v) - 25569);
+  const s = String(v).trim(); let m;
+  if ((m = s.match(/^(\d{4})-(\d{1,2})-(\d{1,2})/))) return m[1] + "-" + m[2].padStart(2, "0") + "-" + m[3].padStart(2, "0");
+  if ((m = s.match(/^(\d{1,2})[\/\-.](\d{1,2})[\/\-.](\d{2,4})/))) { const y = m[3].length === 2 ? "20" + m[3] : m[3]; return y + "-" + m[2].padStart(2, "0") + "-" + m[1].padStart(2, "0"); }
+  return null;
+}
+function num(v){
+  if (v == null || v === "") return 0;
+  if (typeof v === "number") return v;
+  let s = String(v).replace(/[^\d,.\-]/g, "");
+  if (s.includes(",") && s.includes(".")) s = s.lastIndexOf(",") > s.lastIndexOf(".") ? s.replace(/\./g, "").replace(",", ".") : s.replace(/,/g, "");
+  else if (s.includes(",")) s = s.replace(",", ".");
+  const n = parseFloat(s); return isFinite(n) ? n : 0;
+}
+
+// ---------- datos de mercado
+const MKT = {};
+async function cargarMercado(){
+  const get = async f => { const r = await fetch(BASE + f + "?t=" + Date.now()); if (!r.ok) throw new Error(f + " " + r.status); return r.json(); };
+  const [pr, dol, ba] = await Promise.allSettled([get("precios.json"), get("dolares.json"), get("precios_ba.json")]);
+  if (pr.status !== "fulfilled" || dol.status !== "fulfilled") throw new Error("No pude leer los precios del repo igz-indices.");
+  MKT.us = pr.value; MKT.dol = dol.value; MKT.ba = ba.status === "fulfilled" ? ba.value : null;
+  for (const t of ["SPY", "IEF"]) if (!MKT.us.series[t]) throw new Error("Falta " + t + " en precios.json");
+  return MKT;
+}
+function mapaSerie(dates, p){ const m = new Map(); for (let i = 0; i < dates.length; i++) if (p[i] != null && p[i] > 0) m.set(dates[i], p[i]); return m; }
+// alinea un Map fecha→valor al calendario con arrastre del último dato
+function alinear(m, cal, maxGap = 12){
+  const out = new Array(cal.length).fill(null); let last = null, lastI = -1e9;
+  const keys = [...m.keys()].sort(); let k = 0;
+  for (let i = 0; i < cal.length; i++){
+    while (k < keys.length && keys[k] <= cal[i]) { last = m.get(keys[k]); lastI = i; k++; }
+    if (last != null && i - lastI <= maxGap) out[i] = last;
+  }
+  return out;
+}
+// saca picos aislados (dato erróneo que vuelve al día siguiente)
+function limpiarPicos(dates, p){
+  const q = p.slice(); let prev = -1;
+  for (let i = 0; i < q.length; i++){
+    if (q[i] == null) continue;
+    let nx = i + 1; while (nx < q.length && q[nx] == null) nx++;
+    if (prev >= 0 && nx < q.length){
+      const a = Math.log(q[i] / q[prev]), b = Math.log(q[nx] / q[i]);
+      if (Math.abs(a) > 0.35 && Math.abs(b) > 0.35 && Math.sign(a) !== Math.sign(b)) { q[i] = null; continue; }
+    }
+    prev = i;
+  }
+  return q;
+}
+
+// ---------- lectura del Excel de Balanz
+function leerArchivo(file){
+  return new Promise((res, rej) => {
+    const fr = new FileReader();
+    fr.onload = e => { try {
+      const wb = XLSX.read(new Uint8Array(e.target.result), {type: "array", cellDates: true});
+      let rows = [];
+      for (const n of wb.SheetNames) rows = rows.concat(XLSX.utils.sheet_to_json(wb.Sheets[n], {header: 1, raw: true, defval: null}));
+      res(rows);
+    } catch (err) { rej(err); } };
+    fr.onerror = () => rej(fr.error); fr.readAsArrayBuffer(file);
+  });
+}
+function parseBalanz(rows){
+  let hi = -1, H = [];
+  for (let i = 0; i < Math.min(rows.length, 40); i++){
+    const r = (rows[i] || []).map(c => (c == null ? "" : String(c)).toLowerCase().trim());
+    if (r.some(c => /concertaci/.test(c)) && r.some(c => /importe/.test(c))) { hi = i; H = r; break; }
+  }
+  if (hi < 0) return null;
+  const col = re => H.findIndex(c => re.test(c));
+  const C = {d: col(/concertaci/), tipo: col(/^tipo/), desc: col(/descrip/), tk: col(/ticker|especie|instrumento|s[ií]mbolo/), q: col(/cantidad|nominal/), px: col(/precio/), cur: col(/moneda/), imp: col(/importe/)};
+  const out = [];
+  for (let i = hi + 1; i < rows.length; i++){
+    const r = rows[i] || []; const d = parseDate(r[C.d]); if (!d) continue;
+    const g = k => C[k] >= 0 ? r[C[k]] : null;
+    const curTxt = String(g("cur") || "").toLowerCase();
+    out.push({d, tipo: String(g("tipo") || "").trim(), desc: String(g("desc") || "").trim(), tk: String(g("tk") || "").trim().toUpperCase(),
+      q: num(g("q")), px: num(g("px")), cur: /d[oó]l|usd|u\$s|cable|mep/.test(curTxt) ? "USD" : "ARS", imp: num(g("imp"))});
+  }
+  return out;
+}
+// une tramos de distintos archivos sin duplicar los movimientos que se superponen
+function unir(listas){
+  const cuenta = new Map();
+  for (const l of listas){
+    const loc = new Map();
+    for (const x of l){ const k = [x.d, x.tipo, x.desc, x.tk, x.q, x.px, x.cur, x.imp].join("|"); (loc.get(k) || loc.set(k, []).get(k)).push(x); }
+    for (const [k, arr] of loc) if (!cuenta.has(k) || cuenta.get(k).length < arr.length) cuenta.set(k, arr);
+  }
+  return [...cuenta.values()].flat().sort((a, b) => a.d < b.d ? -1 : a.d > b.d ? 1 : 0);
+}
+
+// ---------- clasificación de movimientos
+function clasificar(m){
+  const t = m.tipo.toLowerCase(), ds = m.desc.toLowerCase();
+  const teso = /tesor/.test(t);
+  const transf = (/transferenc|recepci[oó]n de t|ingreso de t|egreso de t/.test(ds) && /t[ií]tul|especie|valores/.test(ds)) || /transferencia de t/.test(t);
+  const boleto = /boleto/.test(t), fondo = /fondo|fci/.test(t);
+  let dq = 0;
+  if ((boleto || fondo || transf) && m.tk && m.q){
+    if (m.q < 0) dq = m.q;
+    else if (transf) dq = /egreso|salida|env[ií]o|retiro|d[eé]bito/.test(ds) ? -m.q : m.q;
+    else if (/venta|rescate/.test(ds)) dq = -m.q;
+    else if (/compra|suscrip/.test(ds)) dq = m.q;
+    else dq = m.imp > 0 ? -m.q : m.q;
+  }
+  return {teso, transf, boleto, fondo, dq};
+}
+const esBono = tk => /^(AL|GD|AE|AN|AO|TX|TZ|T\d|BP|DIC|PAR|BDC|PR|BA3|S\d)/.test(tk) || /O$/.test(tk) && tk.length === 5;
+
+// ---------- motor
+function calcular(movs){
+  const M = MKT, diag = [];
+  const mep = new Map(M.dol.mep);
+  const usDates = M.us.dates;
+  const spyM = mapaSerie(usDates, M.us.series.SPY.p), iefM = mapaSerie(usDates, M.us.series.IEF.p);
+  const d0 = movs[0].d, last = [usDates[usDates.length - 1], movs[movs.length - 1].d].sort()[1];
+  const cal = []; for (let n = toDay(d0); n <= toDay(last); n++){ const wd = new Date(n * 864e5).getUTCDay(); if (wd && wd < 6) cal.push(fromDay(n)); }
+  if (!cal.length) throw new Error("No hay fechas hábiles en el archivo.");
+  const ix = new Map(cal.map((d, i) => [d, i]));
+  const idxDe = d => { let n = toDay(d); while (!ix.has(fromDay(n)) && n < toDay(last)) n++; return ix.get(fromDay(n)) ?? cal.length - 1; };
+  const mepK = [...mep.keys()].sort();
+  const mepOn = d => { let lo = 0, hi = mepK.length - 1, r = -1; while (lo <= hi){ const m = (lo + hi) >> 1; if (mepK[m] <= d){ r = m; lo = m + 1; } else hi = m - 1; } return mep.get(mepK[Math.max(r, 0)]); };
+  const MEP = alinear(mep, cal, 20), SPY = alinear(spyM, cal), IEF = alinear(iefM, cal);
+  for (let i = 0; i < cal.length; i++){ if (MEP[i] == null) MEP[i] = MEP.find(x => x != null); if (SPY[i] == null) SPY[i] = SPY.find(x => x != null); if (IEF[i] == null) IEF[i] = IEF.find(x => x != null); }
+
+  // eventos por día
+  const ev = cal.map(() => []);
+  const tks = new Set();
+  for (const m of movs){ const c = clasificar(m); Object.assign(m, c, {i: idxDe(m.d)}); ev[m.i].push(m); if (c.dq) tks.add(m.tk); }
+
+  // tenencia y caja inicial inferidas (si el export no arranca en la apertura de la cuenta)
+  const run = {}, minQ = {}, cash = {ARS: 0, USD: 0}, minC = {ARS: 0, USD: 0};
+  for (const dia of ev){ for (const m of dia){ if (m.dq){ run[m.tk] = (run[m.tk] || 0) + m.dq; minQ[m.tk] = Math.min(minQ[m.tk] || 0, run[m.tk]); } if (m.imp && !m.transf) cash[m.cur] += m.imp; }
+    for (const c in cash) minC[c] = Math.min(minC[c], cash[c]); }
+  const openQ = {}; for (const t in minQ) if (minQ[t] < -1e-9) openQ[t] = -minQ[t];
+  const openC = {ARS: -minC.ARS, USD: -minC.USD};
+
+  // precio unitario en USD por especie: mercado (BYMA, cada precio al MEP de su propio día) calibrado con las operaciones, o última operación
+  const ops = {}; // tk -> [{i, px}] en USD
+  for (const m of movs){
+    if (!m.dq || !m.px || !m.imp) continue;
+    const u = Math.abs(m.q * m.px / m.imp); const esc10 = Math.pow(10, Math.round(Math.log10(u || 1)));
+    const pu = m.px / esc10;
+    (ops[m.tk] || (ops[m.tk] = [])).push({i: m.i, px: m.cur === "USD" ? pu : pu / mepOn(m.d)});
+  }
+  const PX = {}, fuente = {}, faltan = [];
+  const ba = M.ba;
+  for (const tk of tks){
+    let serie = null, nombre = null;
+    if (ba){
+      for (const cand of [tk, tk.replace(/[DC]$/, "")]){
+        const s = ba.series[cand]; if (!s) continue;
+        const p = limpiarPicos(ba.dates, s.p).map((x, k) => x == null ? null : (s.cur === "USD" ? x : x / mepOn(ba.dates[k])));
+        const al = alinear(mapaSerie(ba.dates, p), cal, 10);
+        if (al.some(x => x != null)){ serie = al; nombre = cand; break; }
+      }
+    }
+    let arr = null;
+    if (serie){
+      const obs = (ops[tk] || []).filter(o => serie[o.i]).map(o => o.px / serie[o.i]).sort((a, b) => a - b);
+      let k = obs.length ? obs[Math.floor(obs.length / 2)] : (esBono(tk) ? 0.01 : 1);
+      const kp = Math.pow(10, Math.round(Math.log10(k)));
+      if (Math.abs(k / kp - 1) < 0.3){ arr = serie.map(x => x == null ? null : x * kp); fuente[tk] = "BYMA (" + nombre + ")"; }
+      else diag.push(`${tk}: el precio de mercado no coincide con el de las operaciones (×${k.toFixed(2)}); se usó el precio de operación.`);
+    }
+    if (!arr){
+      if (!ops[tk]) { diag.push(`${tk}: sin precio de mercado ni de operación; se valuó en cero.`); }
+      faltan.push(tk); fuente[tk] = "Última operación";
+      arr = new Array(cal.length).fill(null);
+    }
+    // completar huecos con la última operación y hacia atrás con el primer precio conocido
+    const opI = new Map((ops[tk] || []).map(o => [o.i, o.px]));
+    let lastP = null;
+    for (let i = 0; i < cal.length; i++){ if (arr[i] != null) lastP = arr[i]; else { if (opI.has(i)) lastP = opI.get(i); arr[i] = lastP; } }
+    const first = arr.find(x => x != null) ?? 0; for (let i = 0; i < cal.length && arr[i] == null; i++) arr[i] = first;
+    PX[tk] = arr;
+  }
+
+  // simulación diaria
+  const q = {}; const caja = {ARS: openC.ARS, USD: openC.USD};
+  const V = new Array(cal.length).fill(0), F = new Array(cal.length).fill(0), TURN = new Array(cal.length).fill(0), DET = cal.map(() => ({}));
+  let abierto = false, valorInicial = 0;
+  for (let i = 0; i < cal.length; i++){
+    if (i === 0){
+      for (const t in openQ){ q[t] = openQ[t]; valorInicial += openQ[t] * PX[t][0]; }
+      valorInicial += openC.ARS / MEP[0] + openC.USD;
+      F[0] += valorInicial;
+    }
+    for (const m of ev[i]){
+      if (m.dq){
+        q[m.tk] = (q[m.tk] || 0) + m.dq;
+        const vUsd = Math.abs(m.dq * PX[m.tk][i]);
+        if (m.transf) F[i] += Math.sign(m.dq) * vUsd;
+        else if (m.boleto){ TURN[i] += vUsd; const k = (m.dq > 0 ? "c:" : "v:") + m.tk; DET[i][k] = (DET[i][k] || 0) + vUsd; }
+      }
+      if (m.imp && !m.transf) caja[m.cur] += m.imp;
+      if (m.teso) F[i] += m.cur === "USD" ? m.imp : m.imp / MEP[i];
+    }
+    let v = caja.ARS / MEP[i] + caja.USD;
+    for (const t in q) if (q[t]) v += q[t] * PX[t][i];
+    V[i] = v;
+  }
+  if (Object.keys(openQ).length) diag.push(`El archivo no arranca en la apertura de la cuenta (hay ventas de ${Object.keys(openQ).join(", ")} sin compra previa): se tomó una tenencia inicial de ${usd(valorInicial)} al ${fDate(cal[0])}, como si fuera un aporte. Para mayor precisión, exportá los movimientos desde la apertura.`);
+  else if (valorInicial > 1) diag.push(`Se agregó un saldo inicial de caja de ${usd(valorInicial)} al ${fDate(cal[0])} para cubrir operaciones concertadas antes de acreditarse el dinero.`);
+  const neg = Object.entries(q).filter(([, x]) => x < -1e-6).map(([t]) => t);
+  if (neg.length) diag.push("Quedan posiciones negativas (revisar el archivo): " + neg.join(", "));
+  return {cal, V, F, MEP, SPY, IEF, TURN, DET, faltan, fuente, diag, tenencia: q};
+}
+
+function xirr(fl){
+  if (fl.length < 2) return NaN;
+  const t0 = toDay(fl[0][0]); const T = fl.map(f => (toDay(f[0]) - t0) / 365.25), A = fl.map(f => f[1]);
+  const f = r => A.reduce((s, a, i) => s + a / Math.pow(1 + r, T[i]), 0);
+  let lo = -0.99, hi = 10; if (f(lo) * f(hi) > 0) return NaN;
+  for (let k = 0; k < 200; k++){ const mid = (lo + hi) / 2; if (f(lo) * f(mid) > 0) lo = mid; else hi = mid; }
+  return (lo + hi) / 2;
+}
+function espejo(lvl, F){ let u = 0; return F.map((f, i) => { u += f / lvl[i]; return u * lvl[i]; }); }
+function metricas(cal, V, F){
+  let s = V.findIndex(v => v > 1); if (s < 0) return null;
+  const eq = [1], r = []; let pico = 1, maxDD = 0, iDD = s, iPico = s, iPicoHoy = s;
+  for (let i = s + 1; i < V.length; i++){
+    const ri = V[i - 1] > 1 ? (V[i] - F[i]) / V[i - 1] - 1 : 0; r.push(ri);
+    const e = eq[eq.length - 1] * (1 + ri); eq.push(e);
+    if (e >= pico){ pico = e; iPico = i; }
+    const dd = e / pico - 1; if (dd < maxDD){ maxDD = dd; iDD = i; }
+    iPicoHoy = iPico;
+  }
+  const dd = []; { let p = 0; for (const e of eq){ p = Math.max(p, e); dd.push(e / p - 1); } }
+  const dias = toDay(cal[V.length - 1]) - toDay(cal[s]);
+  const twr = Math.pow(eq[eq.length - 1], 365.25 / Math.max(dias, 1)) - 1;
+  const mean = r.reduce((a, b) => a + b, 0) / r.length, sd = Math.sqrt(r.reduce((a, b) => a + (b - mean) ** 2, 0) / (r.length - 1));
+  const fl = []; for (let i = s; i < V.length; i++) if (Math.abs(F[i]) > 0.005) fl.push([cal[i], -F[i]]); fl.push([cal[V.length - 1], V[V.length - 1]]);
+  const aportes = F.slice(s).reduce((a, b) => a + b, 0);
+  return {s, eq, dd, r, twr, tir: xirr(fl), maxDD, fDD: cal[iDD], ddHoy: dd[dd.length - 1], fPico: cal[iPicoHoy], vol: sd * Math.sqrt(252),
+          final: V[V.length - 1], aportes, resultado: V[V.length - 1] - aportes, dias};
+}
+function captura(cal, s, rp, rb){
+  const mes = new Map();
+  for (let j = 0; j < rp.length; j++){ const k = cal[s + 1 + j].slice(0, 7); const x = mes.get(k) || [1, 1]; x[0] *= 1 + rp[j]; x[1] *= 1 + rb[j]; mes.set(k, x); }
+  let up = [0, 0, 0], dn = [0, 0, 0];
+  for (const [a, b] of mes.values()){ if (b > 1) { up[0] += a - 1; up[1] += b - 1; up[2]++; } else if (b < 1) { dn[0] += a - 1; dn[1] += b - 1; dn[2]++; } }
+  return [up[2] ? up[0] / up[1] : NaN, dn[2] ? dn[0] / dn[1] : NaN];
+}
+function decisiones(R, s){
+  const out = []; let ult = -99;
+  for (let i = s; i < R.cal.length; i++){
+    if (R.V[i] <= 1 || R.TURN[i] / R.V[i] < 0.03) continue;
+    const det = Object.entries(R.DET[i]);
+    if (i - ult <= 5 && out.length){ const o = out[out.length - 1]; o.turn += R.TURN[i]; for (const [k, v] of det) o.det[k] = (o.det[k] || 0) + v; continue; }
+    out.push({i, turn: R.TURN[i], det: Object.fromEntries(det)}); ult = i;
+  }
+  for (const o of out){
+    const top = pref => Object.entries(o.det).filter(([k]) => k.startsWith(pref)).sort((a, b) => b[1] - a[1]).slice(0, 4).map(([k]) => k.slice(2));
+    o.c = top("c:"); o.v = top("v:"); o.peso = o.turn / R.V[o.i];
+  }
+  return out;
+}
+
+// ---------- gráfico
+function dibujar(st){
+  const svg = $("svg"), W = svg.clientWidth, H = svg.clientHeight; if (!W || !H) return;
+  const {cal, s, Vc, Vs, Vt, dd, ddS, lim, decs, mc} = st;
+  const n = cal.length - s, narrow = W < 520;
+  const L = narrow ? 44 : 58, Rr = 10, top = 8, h1 = Math.round(H * 0.56), gap = 34, h2 = H - h1 - gap - 26;
+  const X = j => L + (W - L - Rr) * j / Math.max(n - 1, 1);
+  const vals = [...Vc.slice(s), ...Vs.slice(s), ...Vt.slice(s)];
+  let vmin = Math.min(...vals), vmax = Math.max(...vals); const pad = (vmax - vmin) * 0.06; vmin = Math.max(0, vmin - pad); vmax += pad;
+  const Y = v => top + h1 - (v - vmin) / (vmax - vmin) * h1;
+  const ddMin = Math.min(-0.05, mc.maxDD, Math.min(...ddS), -lim) * 1.12, y2o = top + h1 + gap;
+  const Y2 = v => y2o + (v / ddMin) * h2;
+  const path = (arr, f) => arr.map((v, j) => (j ? "L" : "M") + X(j).toFixed(1) + " " + f(v).toFixed(1)).join("");
+  const ticks = (a, b, k) => { const st = Math.pow(10, Math.floor(Math.log10((b - a) / k))); const m = [1, 2, 2.5, 5, 10].find(x => (b - a) / (st * x) <= k) * st; const o = []; for (let v = Math.ceil(a / m) * m; v <= b; v += m) o.push(v); return o; };
+  const fK = v => v >= 1e6 ? "$" + nf1.format(v / 1e6) + "M" : "$" + nf0.format(v / 1e3) + "k";
+  let g = "";
+  for (const v of ticks(vmin, vmax, narrow ? 4 : 6)) g += `<line x1="${L}" x2="${W - Rr}" y1="${Y(v)}" y2="${Y(v)}" stroke="#e8ebf0"/><text x="${L - 6}" y="${Y(v) + 4}" text-anchor="end" font-size="11" fill="#667085">${fK(v)}</text>`;
+  for (const v of ticks(ddMin, 0, 4)) g += `<line x1="${L}" x2="${W - Rr}" y1="${Y2(v)}" y2="${Y2(v)}" stroke="#e8ebf0"/><text x="${L - 6}" y="${Y2(v) + 4}" text-anchor="end" font-size="11" fill="#667085">${Math.round(v * 100)}%</text>`;
+  // años
+  let lastY = "";
+  for (let j = 0; j < n; j++){ const y = cal[s + j].slice(0, 4); if (y !== lastY){ if (lastY && (!narrow || +y % 2 === 0)) g += `<line x1="${X(j)}" x2="${X(j)}" y1="${y2o + h2}" y2="${y2o + h2 + 5}" stroke="#98a2b3"/><text x="${X(j)}" y="${y2o + h2 + 19}" text-anchor="middle" font-size="11.5" fill="#475467">${y}</text>`; lastY = y; } }
+  // decisiones
+  for (const d of decs){ const x = X(d.i - s); g += `<line x1="${x}" x2="${x}" y1="${top}" y2="${y2o + h2}" stroke="#122052" stroke-opacity=".18" stroke-dasharray="2 3"/><path d="M${x - 4} ${top} L${x + 4} ${top} L${x} ${top + 7}Z" fill="#122052"><title>${esc(fDate(cal[d.i]))}</title></path>`; }
+  g += `<path d="${path(Vt.slice(s), Y)}" fill="none" stroke="#b8860b" stroke-width="1.4" stroke-dasharray="5 3"/>`;
+  g += `<path d="${path(Vs.slice(s), Y)}" fill="none" stroke="#8a94a6" stroke-width="1.4"/>`;
+  g += `<path d="${path(Vc.slice(s), Y)}" fill="none" stroke="#122052" stroke-width="2.2"/>`;
+  g += `<text x="${L}" y="${y2o - 10}" font-size="12.5" font-weight="700" fill="#b3261e">Caída desde máximos</text>`;
+  g += `<path d="${path(dd, Y2)}L${X(n - 1)} ${Y2(0)}L${X(0)} ${Y2(0)}Z" fill="#b3261e" fill-opacity=".22"/><path d="${path(dd, Y2)}" fill="none" stroke="#b3261e" stroke-width="1"/>`;
+  g += `<path d="${path(ddS, Y2)}" fill="none" stroke="#8a94a6" stroke-width="1"/>`;
+  g += `<line x1="${L}" x2="${W - Rr}" y1="${Y2(-lim)}" y2="${Y2(-lim)}" stroke="#1d2433" stroke-dasharray="6 4" stroke-width="1.2"/>`;
+  const limTxt = `Límite del perfil: ${pct(-lim)}`;
+  g += `<rect x="${L + 4}" y="${Y2(-lim) - 18}" width="${limTxt.length * 6.6 + 8}" height="16" rx="3" fill="#fff" fill-opacity=".9"/><text x="${L + 8}" y="${Y2(-lim) - 6}" font-size="11.5" font-weight="700" fill="#1d2433">${limTxt}</text>`;
+  const jD = cal.indexOf(mc.fDD) - s, xD = X(jD), yD = Y2(mc.maxDD), lab = `${mc.fDD.slice(0, 4)}: ${pct(mc.maxDD)}`;
+  const derecha = xD < W * 0.7;
+  g += `<circle cx="${xD}" cy="${yD}" r="4" fill="#b3261e"/><text x="${xD + (derecha ? 8 : -8)}" y="${yD + 4}" text-anchor="${derecha ? "start" : "end"}" font-size="12" font-weight="700" fill="#b3261e" paint-order="stroke" stroke="#fff" stroke-width="3">${lab}</text>`;
+  const hoy = mc.ddHoy > -0.005 ? "HOY: en máximos" : `HOY: ${pct(mc.ddHoy)}`;
+  const hoy2 = mc.ddHoy > -0.005 ? "" : `desde el ${+mc.fPico.slice(8, 10)} de ${MES[+mc.fPico.slice(5, 7) - 1]}`;
+  const bw = narrow ? 120 : 140;
+  g += `<circle cx="${X(n - 1)}" cy="${Y2(mc.ddHoy)}" r="3.5" fill="#b3261e"/><rect x="${W - Rr - bw}" y="${y2o + h2 - 46}" width="${bw}" height="40" rx="6" fill="#fff" stroke="#b3261e"/><text x="${W - Rr - bw / 2}" y="${y2o + h2 - (hoy2 ? 29 : 21)}" text-anchor="middle" font-size="12.5" font-weight="700" fill="#b3261e">${hoy}</text>${hoy2 ? `<text x="${W - Rr - bw / 2}" y="${y2o + h2 - 13}" text-anchor="middle" font-size="10.5" fill="#667085">${hoy2}</text>` : ""}`;
+  // caja de métricas
+  if (!narrow){ const lines = [["Rend. anual", pct(mc.twr)], ["Volatilidad", pct(mc.vol)], ["Peor caída", pct(mc.maxDD)]];
+    g += `<rect x="${L + 10}" y="${top + 10}" width="170" height="${lines.length * 18 + 14}" rx="6" fill="#fff" stroke="#d0d5dd"/>` + lines.map((l, k) => `<text x="${L + 20}" y="${top + 29 + k * 18}" font-size="12" fill="#344054">${l[0]}</text><text x="${L + 170}" y="${top + 29 + k * 18}" font-size="12" font-weight="700" text-anchor="end" fill="#122052">${l[1]}</text>`).join(""); }
+  svg.innerHTML = g;
+}
+
+// ---------- informe
+let MOVS = null, ESTADO = null;
+function render(){
+  if (!MOVS || !MKT.us) return;
+  const lim = Math.abs(num($("limite").value)) / 100 || PERFILES[$("perfil").value] / 100;
+  const R = calcular(MOVS);
+  let s0 = R.V.findIndex(v => v > 1);
+  const desde = $("desde").value;
+  if (desde && desde > R.cal[s0]){ const k = R.cal.findIndex(d => d >= desde); if (k > 0 && k < R.cal.length - 5) s0 = k; }
+  const F = R.F.slice(); for (let i = 0; i < s0; i++) F[i] = 0; F[s0] = R.V[s0];
+  const Vc = R.V.map((v, i) => i < s0 ? 0 : v);
+  const Vs = espejo(R.SPY, F), Vt = espejo(R.IEF, F);
+  const mc = metricas(R.cal, Vc, F), ms = metricas(R.cal, Vs, F), mt = metricas(R.cal, Vt, F);
+  const s = mc.s; const [up, dn] = captura(R.cal, s, mc.r, ms.r);
+  const decs = decisiones(R, s);
+  const cumple = mc.maxDD >= -lim - 1e-9; const fuera = mc.dd.filter(x => x < -lim).length;
+  const perfil = $("perfil").value, cli = $("cliente").value.trim() || "Cliente";
+  $("titulo").textContent = "Informe de cartera · " + cli;
+  $("subtitulo").textContent = `Período ${fDate(R.cal[s])} – ${fDate(R.cal[R.cal.length - 1])} · Perfil ${perfil} · Valores en USD (MEP)`;
+  $("cEstado").className = "card estado " + (cumple ? "ok" : "ko");
+  $("eK").textContent = `Objetivo de riesgo · caída máxima tolerada ${pct(-lim)}`;
+  $("eV").textContent = cumple ? "✓ Objetivo cumplido" : "✗ Se superó la caída máxima tolerada";
+  $("eN").textContent = cumple ? `La peor caída fue ${pct(mc.maxDD)}, dentro del límite del perfil ${perfil.toLowerCase()}.`
+    : `La peor caída fue ${pct(mc.maxDD)} (${fDate(mc.fDD)}). Estuvo ${fuera} ruedas por debajo del límite.`;
+  $("kDD").textContent = pct(mc.maxDD); $("kDDn").textContent = `S&P 500 en el mismo período: ${pct(ms.maxDD)}`;
+  $("kR").textContent = pct(mc.twr); $("kRn").textContent = `S&P 500 ${pct(ms.twr)} · Tesoro ${pct(mt.twr)}`;
+  const dif = mc.twr - ms.twr; $("kD").textContent = pp(dif); $("kD").className = "v " + (dif >= 0 ? "pos" : "neg");
+  $("kDn").textContent = `por año · vs Tesoro ${pp(mc.twr - mt.twr)}`;
+  const menos = mc.maxDD > ms.maxDD + 0.005;
+  $("lead").textContent = `Con una caída máxima de ${pct(mc.maxDD)} (el S&P 500 cayó ${pct(ms.maxDD)}), la cartera rindió ${pct(mc.twr)} anual: ` +
+    (Math.abs(dif) < 0.001 ? "rindió prácticamente lo mismo que el S&P 500" : dif >= 0 ? `le sacó ${nf1.format(dif * 100)} puntos por año al S&P 500` : `quedó ${nf1.format(-dif * 100)} puntos por año debajo del S&P 500`) +
+    (menos ? (dif >= 0 ? ", con menos riesgo." : ", a cambio de asumir menos riesgo.") : ".");
+  const filas = [["Rendimiento anual de la gestión", "twr", x => pct(x)], ["Rendimiento anual del cliente (con sus aportes)", "tir", x => pct(x)],
+    ["Resultado", "resultado", usd], ["Peor caída", "maxDD", x => pct(x)], ["Volatilidad anual", "vol", x => pct(x)]];
+  $("tabla").innerHTML = filas.map(([n, k, f]) => `<tr><td>${n}</td>${[mc, ms, mt].map(m => `<td>${f(m[k])}</td>`).join("")}</tr>`).join("") +
+    `<tr><td>Aportes netos</td><td>${usd(mc.aportes)}</td><td>${usd(ms.aportes)}</td><td>${usd(mt.aportes)}</td></tr>`;
+  $("captura").textContent = isFinite(up) && isFinite(dn) ? `En los meses de suba la cartera acompañó el ${nf0.format(up * 100)}% del S&P 500; en los de baja sufrió el ${nf0.format(dn * 100)}% de su caída.` : "";
+  $("decis").innerHTML = decs.length ? decs.slice().reverse().map(d => `<li><b>${fDate(R.cal[d.i])}</b> · ${esc([d.c.length ? "Compra " + d.c.join(", ") : "", d.v.length ? "Venta " + d.v.join(", ") : ""].filter(Boolean).join(" · "))} <span class="note">(${nf0.format(d.peso * 100)}% de la cartera)</span></li>`).join("") : `<li class="note">Sin cambios grandes de composición en el período.</li>`;
+  const tot = Object.keys(R.fuente).length, mercado = Object.values(R.fuente).filter(x => x.startsWith("BYMA")).length;
+  const dl = [`${MOVS.length} movimientos leídos · ${tot} especies · ${mercado} con precio diario de mercado` + (MKT.ba ? "" : " (todavía no está publicado precios_ba.json en el repo)"), ...R.diag];
+  $("diag").innerHTML = dl.map(x => `<li>${esc(x)}</li>`).join("");
+  $("faltan").classList.toggle("hidden", !R.faltan.length);
+  $("faltanTxt").value = R.faltan.join("\n");
+  $("pie").textContent = `Valuación diaria con las operaciones reales de la cuenta y precios de mercado (BYMA en pesos, convertidos al dólar MEP de cada día). Dividendos, rentas y amortizaciones se computan cuando se cobran. S&P 500 (SPY) y bonos del Tesoro EE.UU. 7-10 años (IEF) a retorno total. Precios al ${fDate(MKT.us.dates[MKT.us.dates.length - 1])}. No incluye impuestos. Rendimientos pasados no garantizan resultados futuros.`;
+  $("setup").classList.add("hidden"); $("informe").classList.remove("hidden");
+  ESTADO = {cal: R.cal, s, Vc, Vs, Vt, dd: mc.dd, ddS: ms.dd, lim, decs, mc};
+  dibujar(ESTADO);
+}
+
+// ---------- eventos
+const drop = $("drop");
+["dragenter", "dragover"].forEach(e => drop.addEventListener(e, ev => { ev.preventDefault(); drop.classList.add("on"); }));
+["dragleave", "drop"].forEach(e => drop.addEventListener(e, ev => { ev.preventDefault(); drop.classList.remove("on"); }));
+drop.addEventListener("drop", ev => procesar([...ev.dataTransfer.files]));
+$("file").addEventListener("change", ev => procesar([...ev.target.files]));
+async function procesar(files){
+  $("err").textContent = ""; if (!files.length) return;
+  $("files").textContent = files.map(f => f.name).join(" · ");
+  try {
+    if (!MKT.us) await listo;
+    const listas = [];
+    for (const f of files){ const p = parseBalanz(await leerArchivo(f)); if (!p) throw new Error(`"${f.name}" no parece un export de Movimientos de Balanz (no encontré las columnas Concertación e Importe).`); listas.push(p); }
+    MOVS = unir(listas);
+    if (!MOVS.length) throw new Error("El archivo no tiene movimientos.");
+    render();
+  } catch (e) { console.error(e); $("err").textContent = e.message || "No pude procesar el archivo."; }
+}
+$("perfil").addEventListener("change", () => { $("limite").value = PERFILES[$("perfil").value]; store.set("perfil", $("perfil").value); render(); });
+$("limite").addEventListener("change", () => { const p = store.get("limites") || {}; p[$("perfil").value] = num($("limite").value); store.set("limites", p); render(); });
+$("desde").addEventListener("change", render);
+$("cliente").addEventListener("change", render);
+$("nuevo").addEventListener("click", () => { MOVS = null; $("file").value = ""; $("files").textContent = ""; $("cliente").value = ""; $("desde").value = ""; $("informe").classList.add("hidden"); $("setup").classList.remove("hidden"); $("titulo").textContent = "Informe de cartera"; $("subtitulo").textContent = "Soltá el Excel de Movimientos de Balanz para armar el informe"; });
+$("imprimir").addEventListener("click", () => { try { window.print(); } catch (e) {} });
+$("copiar").addEventListener("click", async () => { try { await navigator.clipboard.writeText($("faltanTxt").value); $("copiar").textContent = "Copiado"; } catch (e) { $("faltanTxt").select(); } });
+const ro = new ResizeObserver(() => ESTADO && dibujar(ESTADO)); ro.observe($("svg"));
+
+// inicio
+const lims = store.get("limites"); if (lims) for (const k in lims) if (PERFILES[k]) PERFILES[k] = lims[k];
+const pg = store.get("perfil"); if (pg && PERFILES[pg]) $("perfil").value = pg;
+$("limite").value = PERFILES[$("perfil").value];
+const listo = cargarMercado().then(() => {
+  const f = MKT.us.dates[MKT.us.dates.length - 1];
+  $("status").innerHTML = `<span class="dot ok"></span>Precios actualizados al ${fDate(f)} · S&amp;P 500, Tesoro, dólar MEP` + (MKT.ba ? " y BYMA" : " (BYMA todavía no publicado: se usa el precio de cada operación)");
+}).catch(e => { $("status").innerHTML = `<span class="dot ko"></span>${esc(e.message)} Revisá la conexión a internet.`; throw e; });
+}
+</script>
+</body>
+</html>
