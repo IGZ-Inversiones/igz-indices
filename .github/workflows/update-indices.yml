@@ -8,6 +8,8 @@ on:
       - "tickers.txt"          # si agregás un ticker, se regenera solo
       - "update_precios.py"
       - "update_dolares.py"
+      - "tickers_ba.txt"
+      - "update_precios_ba.py"
 permissions:
   contents: write
 jobs:
@@ -23,6 +25,9 @@ jobs:
       - name: Generar data/precios.json
         continue-on-error: true    # si falla, indices.json se publica igual
         run: python update_precios.py
+      - name: Generar data/precios_ba.json (BYMA, para la app de informes)
+        continue-on-error: true
+        run: python update_precios_ba.py
       - name: Generar data/dolares.json
         continue-on-error: true
         run: python update_dolares.py
@@ -33,5 +38,6 @@ jobs:
           git add data/indices.json
           if [ -f data/precios.json ]; then git add data/precios.json; fi
           if [ -f data/dolares.json ]; then git add data/dolares.json; fi
+          if [ -f data/precios_ba.json ]; then git add data/precios_ba.json; fi
           git diff --staged --quiet || git commit -m "indices/precios $(date -u +%F)"
           git push
