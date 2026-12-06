@@ -316,7 +316,7 @@ function calcular(movs){
         const s = ba.series[cand]; if (!s) continue;
         const p = limpiarPicos(ba.dates, s.p).map((x, k) => x == null ? null : (s.cur === "USD" ? x : x / mepOn(ba.dates[k])));
         const al = alinear(mapaSerie(ba.dates, p), cal, 10);
-        if (al.some(x => x != null)){ serie = al; nombre = cand; break; }
+        if (al.filter(x => x != null).length >= 60){ serie = al; nombre = cand; break; }
       }
     }
     let arr = null;
@@ -325,7 +325,19 @@ function calcular(movs){
       let k = obs.length ? obs[Math.floor(obs.length / 2)] : (esBono(tk) ? 0.01 : 1);
       const kp = Math.pow(10, Math.round(Math.log10(k)));
       if (Math.abs(k / kp - 1) < 0.3){ arr = serie.map(x => x == null ? null : x * kp); fuente[tk] = "BYMA (" + nombre + ")"; }
-      else diag.push(`${tk}: el precio de mercado no coincide con el de las operaciones (×${k.toFixed(2)}); se usó el precio de operación.`);
+      else diag.push(`${tk}: el precio de BYMA no coincide con el de las operaciones (×${k.toFixed(2)}); se buscó otra fuente.`);
+    }
+    // respaldo: precio en EE.UU. (CEDEAR/ADR) con el ratio que surge de las propias operaciones
+    if (!arr && ops[tk]){
+      const us = M.us.series[tk] || M.us.series[tk.replace(/[DC]$/, "")];
+      if (us){
+        const su = alinear(mapaSerie(usDates, us.p), cal);
+        const r = ops[tk].filter(o => su[o.i]).map(o => o.px / su[o.i]).sort((a, b) => a - b);
+        if (r.length && r[Math.floor(r.length * 0.9)] / r[Math.floor(r.length * 0.1)] < 1.35){
+          const k = r[Math.floor(r.length / 2)];
+          arr = su.map(x => x == null ? null : x * k); fuente[tk] = "EE.UU. (" + us.y + ") por ratio";
+        }
+      }
     }
     if (!arr){
       if (!ops[tk]) { diag.push(`${tk}: sin precio de mercado ni de operación; se valuó en cero.`); }
@@ -504,7 +516,7 @@ function render(){
     `<tr><td>Aportes netos</td><td>${usd(mc.aportes)}</td><td>${usd(ms.aportes)}</td><td>${usd(mt.aportes)}</td></tr>`;
   $("captura").textContent = isFinite(up) && isFinite(dn) ? `En los meses de suba la cartera acompañó el ${nf0.format(up * 100)}% del S&P 500; en los de baja sufrió el ${nf0.format(dn * 100)}% de su caída.` : "";
   $("decis").innerHTML = decs.length ? decs.slice().reverse().map(d => `<li><b>${fDate(R.cal[d.i])}</b> · ${esc([d.c.length ? "Compra " + d.c.join(", ") : "", d.v.length ? "Venta " + d.v.join(", ") : ""].filter(Boolean).join(" · "))} <span class="note">(${nf0.format(d.peso * 100)}% de la cartera)</span></li>`).join("") : `<li class="note">Sin cambios grandes de composición en el período.</li>`;
-  const tot = Object.keys(R.fuente).length, mercado = Object.values(R.fuente).filter(x => x.startsWith("BYMA")).length;
+  const tot = Object.keys(R.fuente).length, mercado = Object.values(R.fuente).filter(x => !x.startsWith("Última")).length;
   const dl = [`${MOVS.length} movimientos leídos · ${tot} especies · ${mercado} con precio diario de mercado` + (MKT.ba ? "" : " (todavía no está publicado precios_ba.json en el repo)"), ...R.diag];
   $("diag").innerHTML = dl.map(x => `<li>${esc(x)}</li>`).join("");
   $("faltan").classList.toggle("hidden", !R.faltan.length);
