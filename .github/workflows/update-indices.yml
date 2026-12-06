@@ -10,6 +10,7 @@ on:
       - "update_dolares.py"
       - "tickers_ba.txt"
       - "update_precios_ba.py"
+      - ".github/workflows/update-indices.yml"
 permissions:
   contents: write
 jobs:
@@ -40,4 +41,5 @@ jobs:
           if [ -f data/dolares.json ]; then git add data/dolares.json; fi
           if [ -f data/precios_ba.json ]; then git add data/precios_ba.json; fi
           git diff --staged --quiet || git commit -m "indices/precios $(date -u +%F)"
+          git pull --rebase --autostash origin main || true
           git push
