@@ -56,9 +56,9 @@ def fetch(sym):
 
 
 def fetch_data912(local):
-    """Respaldo para bonos y acciones locales que Yahoo no tiene (data912.com)."""
+    """Respaldo para CEDEARs, bonos y acciones locales que Yahoo no tiene (data912.com)."""
     last = None
-    for tipo in ("bonds", "stocks"):
+    for tipo in ("cedears", "bonds", "stocks"):
         try:
             url = f"https://data912.com/historical/{tipo}/{local}"
             with urllib.request.urlopen(urllib.request.Request(url, headers=UA), timeout=40) as r:
@@ -66,8 +66,8 @@ def fetch_data912(local):
             if not isinstance(d, list) or not d:
                 raise RuntimeError(str(d)[:80])
             out = {x["date"][:10]: float(x["c"]) for x in d if x.get("c")}
-            if out:
-                cur = "USD" if local[-1] in "DC" and len(local) >= 4 else "ARS"
+            if len(out) >= MIN_RUEDAS:
+                cur = "USD" if tipo != "cedears" and local[-1] in "DC" and len(local) >= 4 else "ARS"
                 return f"data912:{local}", cur, out
         except Exception as e:
             last = e
@@ -78,9 +78,38 @@ def fetch_data912(local):
 MIN_RUEDAS = 60
 
 
+def precios_vivos():
+    """Precio de hoy de ON, bonos y letras (data912, cada 100 nominales -> por nominal).
+    Las ON no tienen historia en ninguna fuente gratuita: se junta un precio por día."""
+    out = {}
+    for panel in ("arg_corp", "arg_bonds", "arg_notes"):
+        try:
+            url = f"https://data912.com/live/{panel}"
+            with urllib.request.urlopen(urllib.request.Request(url, headers=UA), timeout=40) as r:
+                for x in json.load(r):
+                    if x.get("c"):
+                        out.setdefault(x["symbol"], float(x["c"]) / 100)
+        except Exception as e:
+            print(f"ERR data912 {panel}: {e}", file=sys.stderr)
+    return out
+
+
+def series_previas(path="data/precios_ba.json"):
+    try:
+        with open(path) as f:
+            j = json.load(f)
+        return {k: {d: p for d, p in zip(j["dates"], s["p"]) if p}
+                for k, s in j["series"].items() if s["y"].startswith("diario:")}
+    except Exception:
+        return {}
+
+
 def main():
     os.makedirs("data", exist_ok=True)
     bajadas, errores = {}, {}
+    vivos, previas = precios_vivos(), series_previas()
+    # fecha de Argentina; el sábado y domingo no se agrega nada
+    hoy = datetime.datetime.now(datetime.timezone.utc) - datetime.timedelta(hours=3)
     for local, yahoo in leer_tickers():
         err = None
         try:
@@ -93,7 +122,14 @@ def main():
             try:
                 bajadas[local] = fetch_data912(local)
             except Exception as e2:
-                errores[local] = f"{err} | {e2}"
+                serie = dict(previas.get(local, {}))
+                if local in vivos and hoy.weekday() < 5:
+                    serie[hoy.strftime("%Y-%m-%d")] = vivos[local]
+                if serie:
+                    cur = "USD" if local[-1] in "DC" and len(local) >= 4 else "ARS"
+                    bajadas[local] = (f"diario:{local}", cur, serie)
+                else:
+                    errores[local] = f"{err} | {e2}"
         if local in bajadas:
             print(f"ok  {local:8s} {bajadas[local][0]:14s} {len(bajadas[local][2])} ruedas")
         else:

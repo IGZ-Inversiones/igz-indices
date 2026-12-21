@@ -7,7 +7,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
 <style>
-/* Informe de cartera IGZ: el cliente ve resultado vs riesgo asumido, medido según el momento de cada decisión. */
+/* Informe de cartera IGZ: resultado vs riesgo asumido, medido desde la posición inicial real y según el momento de cada decisión. */
 :root{--navy:#122052;--green:#00bf63;--ok:#067a3e;--red:#b3261e;--gold:#b8860b;--grey:#8a94a6;--ink:#1d2433;--muted:#667085;--line:#e4e7ec;--bg:#f5f6f8;--card:#fff}
 *{box-sizing:border-box;min-width:0}
 body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.5 Inter,system-ui,-apple-system,Segoe UI,Roboto,sans-serif;overflow-x:clip}
@@ -21,56 +21,66 @@ h1{margin:0;font-size:clamp(22px,3vw,28px);line-height:1.15;color:var(--navy)}
 .v{font-size:clamp(24px,3vw,30px);font-weight:800;margin-top:2px;font-variant-numeric:tabular-nums;white-space:nowrap}
 .note{font-size:13px;color:var(--muted);margin-top:4px}
 .pos{color:var(--ok)}.neg{color:var(--red)}
-button,.btn{font:inherit;font-weight:600;border-radius:9px;border:1px solid var(--navy);background:var(--navy);color:#fff;padding:10px 16px;min-height:44px;cursor:pointer}
+button{font:inherit;font-weight:600;border-radius:9px;border:1px solid var(--navy);background:var(--navy);color:#fff;padding:10px 16px;min-height:44px;cursor:pointer}
 button.ghost{background:#fff;color:var(--navy)}
+button:disabled{opacity:.45;cursor:not-allowed}
 button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid #9db4ff;outline-offset:2px}
 input,select{font:inherit;font-size:16px;padding:9px 10px;border:1px solid #cfd4dc;border-radius:9px;background:#fff;color:var(--ink);min-height:44px;width:100%}
 label.f{display:block;font-size:13px;font-weight:600;color:var(--muted);margin-bottom:4px}
 .hidden{display:none!important}
-@media print{body{background:#fff}.wrap{padding:0}.noprint{display:none!important}.card{break-inside:avoid}}
+@media print{body{background:#fff;-webkit-print-color-adjust:exact;print-color-adjust:exact}tr{break-inside:avoid}.wrap{padding:0}.noprint{display:none!important}.card{break-inside:avoid}}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
 </style>
 </head>
 <body>
 <div class="wrap">
 <header class="top">
-  <div><h1 id="titulo">Informe de cartera</h1><div class="sub" id="subtitulo">Soltá el Excel de Movimientos de Balanz para armar el informe</div></div>
+  <div><h1 id="titulo">Informe de cartera</h1><div class="sub" id="subtitulo">Soltá los movimientos de Balanz (Excel) y, si la cuenta ya tenía cartera, la posición inicial (PDF)</div></div>
   <div class="brand">IGZ INVERSIONES<small>Ignacio Gómez · 221-4773484</small></div>
 </header>
 
 <style>
 .setup{display:grid;grid-template-columns:1.4fr 1fr;gap:16px;margin-top:20px}
-.drop{border:2px dashed #b9c2d3;border-radius:14px;background:#fff;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;padding:36px 20px;min-height:230px;cursor:pointer;transition:border-color .15s,background .15s}
+.drop{border:2px dashed #b9c2d3;border-radius:14px;background:#fff;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;padding:28px 20px;min-height:200px;cursor:pointer;transition:border-color .15s,background .15s}
 .drop.on{border-color:var(--navy);background:#eef2ff}
 .drop b{font-size:18px;color:var(--navy)}
-.drop svg{margin-bottom:10px}
-.fields{display:grid;gap:12px}
+.checks{list-style:none;margin:14px 0 0;padding:0;display:grid;gap:8px}
+.checks li{display:grid;grid-template-columns:26px 1fr;gap:8px;align-items:start;background:#fff;border:1px solid var(--line);border-radius:10px;padding:10px 12px;font-size:14px}
+.checks .ic{width:22px;height:22px;border-radius:50%;display:grid;place-items:center;font-size:13px;font-weight:800;color:#fff;background:#c0c6d0}
+.checks .ok .ic{background:var(--green)}.checks .warn .ic{background:#d08b00}.checks .bad .ic{background:var(--red)}
+.checks b{color:var(--navy)}
+.fields{display:grid;gap:12px;align-content:start}
 .row2{display:grid;grid-template-columns:1fr 110px;gap:10px}
-.status{font-size:13px;color:var(--muted);margin-top:12px}
+.status{font-size:13px;color:var(--muted)}
 .status .dot{display:inline-block;width:8px;height:8px;border-radius:50%;background:#c0c6d0;margin-right:6px;vertical-align:1px}
 .status .dot.ok{background:var(--green)}.status .dot.ko{background:var(--red)}
-.files{font-size:13px;margin-top:8px;color:var(--ink)}
 .err{color:var(--red);font-size:14px;margin-top:10px}
+.go{display:flex;gap:10px;flex-wrap:wrap;margin-top:4px}
+.go button{flex:1}
 @media(max-width:760px){.setup{grid-template-columns:1fr}}
 </style>
 <section class="setup noprint" id="setup">
-  <label class="drop" id="drop" for="file">
-    <svg width="44" height="44" viewBox="0 0 24 24" fill="none" stroke="#122052" stroke-width="1.6" aria-hidden="true"><path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z"/><path d="M14 3v5h5M12 18v-6M9 15l3 3 3-3"/></svg>
-    <b>Soltá acá el Excel de Movimientos de Balanz</b>
-    <span class="note">o hacé clic para elegirlo · si la cuenta tiene más de 1.000 movimientos, soltá todos los tramos juntos</span>
-    <input type="file" id="file" accept=".xlsx,.xls,.csv" multiple class="hidden">
-    <div class="files" id="files"></div>
+  <div>
+    <label class="drop" id="drop" for="file">
+      <svg width="40" height="40" viewBox="0 0 24 24" fill="none" stroke="#122052" stroke-width="1.6" aria-hidden="true"><path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z"/><path d="M14 3v5h5M12 18v-6M9 15l3 3 3-3"/></svg>
+      <b>Soltá acá los archivos de Balanz</b>
+      <span class="note">Excel de Movimientos · PDF "Posición consolidada" a la fecha de inicio, salvo que la cuenta arranque de cero<br>Opcional: el PDF de posición actual, para controlar y valuar lo que no tiene precio diario</span>
+      <input type="file" id="file" accept=".pdf,.xlsx,.xls,.csv" multiple class="hidden">
+    </label>
+    <ul class="checks" id="checks"></ul>
     <div class="err" id="err"></div>
-  </label>
+  </div>
   <div class="card fields">
-    <div><label class="f" for="cliente">Cliente</label><input id="cliente" placeholder="Nombre del cliente"></div>
+    <div><label class="f" for="cliente">Cliente</label><input id="cliente" placeholder="Se completa con el PDF"></div>
     <div class="row2">
       <div><label class="f" for="perfil">Perfil de riesgo</label>
         <select id="perfil"><option>Conservador</option><option selected>Moderado</option><option>Agresivo</option></select></div>
       <div><label class="f" for="limite">Caída máx. %</label><input id="limite" type="number" step="1" min="1" max="80" inputmode="decimal"></div>
     </div>
-    <div><label class="f" for="desde">Medir desde (opcional)</label><input id="desde" type="date"></div>
+    <div><label class="f" for="balanz">Valor actual según Balanz, en USD (opcional, para controlar)</label><input id="balanz" inputmode="decimal" placeholder="Ej.: 9.032,61"></div>
     <div class="status" id="status"><span class="dot"></span>Cargando precios…</div>
+    <div class="go"><button id="generar" type="button" disabled>Armar informe</button></div>
+    <button class="ghost hidden" id="sinPos" type="button">Seguir sin posición inicial</button>
   </div>
 </section>
 
@@ -90,6 +100,11 @@ th,td{padding:9px 8px;border-bottom:1px solid var(--line);text-align:right;white
 th:first-child,td:first-child{text-align:left;white-space:normal}
 th{font-size:12.5px;color:var(--muted);font-weight:600}
 td:nth-child(2){font-weight:700;color:var(--navy)}
+tr.sep td{border-top:2px solid var(--line)}
+.barra{display:flex;height:16px;border-radius:6px;overflow:hidden;margin:10px 0;gap:2px}
+.clases{display:flex;flex-wrap:wrap;gap:8px 22px;font-size:13.5px}.clases i{display:inline-block;width:10px;height:10px;border-radius:3px;margin-right:6px}
+.atr td:nth-child(2){font-weight:500;color:var(--ink)}.atr td:first-child{font-weight:700;color:var(--navy)}.atr td:first-child span{font-weight:500;color:var(--muted);font-size:12.5px}
+.atr tr.tot td{border-top:2px solid var(--navy);font-weight:700}
 ul.dec{list-style:none;margin:8px 0 0;padding:0;max-height:260px;overflow:auto}
 ul.dec li{padding:6px 0;border-bottom:1px solid var(--line);font-size:13.5px}
 ul.dec b{color:var(--navy)}
@@ -106,8 +121,8 @@ footer{margin-top:18px;font-size:12px;color:var(--muted)}
   <div class="grid">
     <div class="card estado" id="cEstado"><div class="k" id="eK"></div><div class="v" id="eV"></div><div class="note" id="eN"></div></div>
     <div class="card"><div class="k">Peor caída de la cartera</div><div class="v neg" id="kDD"></div><div class="note" id="kDDn"></div></div>
-    <div class="card"><div class="k">Rendimiento anual de la gestión</div><div class="v" id="kR"></div><div class="note" id="kRn"></div></div>
-    <div class="card"><div class="k">Diferencia vs S&amp;P 500</div><div class="v" id="kD"></div><div class="note" id="kDn"></div></div>
+    <div class="card"><div class="k" id="kRk"></div><div class="v" id="kR"></div><div class="note" id="kRn"></div></div>
+    <div class="card"><div class="k" id="kDk"></div><div class="v" id="kD"></div><div class="note" id="kDn"></div></div>
   </div>
   <p class="lead" id="lead"></p>
   <div class="card chart">
@@ -121,13 +136,22 @@ footer{margin-top:18px;font-size:12px;color:var(--muted)}
     </div>
     <div class="card">
       <div class="k">Cómo medimos el rendimiento</div>
-      <p style="margin:6px 0 4px;font-size:14px">No es punta a punta: cada aporte, retiro y decisión se toma en su fecha real, y el S&amp;P 500 y los bonos del Tesoro reciben <b>los mismos aportes en las mismas fechas</b>. La <b>gestión</b> mide las decisiones; el <b>rendimiento del cliente</b> suma el efecto de cuándo entró y salió la plata.</p>
+      <p style="margin:6px 0 4px;font-size:14px" id="metodo"></p>
       <div class="k" style="margin-top:12px">Decisiones principales</div>
       <ul class="dec" id="decis"></ul>
     </div>
   </div>
-  <details class="card noprint" id="diagBox"><summary>Calidad de los datos</summary><ul class="diag" id="diag"></ul>
-    <div id="faltan" class="hidden"><p class="note">Especies sin precio de mercado (se valuaron al precio de su última operación). Para que la próxima vez tengan precio diario, agregá estas líneas al archivo <b>tickers_ba.txt</b> del repo igz-indices:</p>
+  <div class="card" style="margin-top:14px">
+    <div class="k">Composición actual</div>
+    <div class="barra" id="barra"></div><div class="clases" id="clases"></div>
+  </div>
+  <div class="card" style="margin-top:14px">
+    <div class="k">Qué sumó y qué restó</div>
+    <div class="note" style="margin-bottom:6px">Ganancia de cada papel con sus compras, ventas y rentas. <b>Contra el S&amp;P 500</b>: cuánto más o menos dejó que poner esa misma plata, en las mismas fechas, en el índice.</div>
+    <div style="overflow-x:auto"><table class="atr"><thead><tr><th>Papel</th><th>Peso hoy</th><th>Valor</th><th>Ganancia</th><th>Sobre lo invertido</th><th>Contra el S&amp;P 500</th></tr></thead><tbody id="atrib"></tbody></table></div>
+  </div>
+  <details class="card noprint"><summary>Calidad de los datos</summary><ul class="diag" id="diag"></ul>
+    <div id="faltan" class="hidden"><p class="note">Especies sin precio diario de mercado: se valuaron interpolando entre los precios conocidos (operaciones, PDF y cotización actual si está). Para que el repo junte su precio cada día, agregalas a <b>tickers_ba.txt</b> del repo igz-indices:</p>
     <textarea id="faltanTxt" readonly></textarea><button class="ghost" id="copiar" type="button">Copiar</button></div>
   </details>
   <div class="acciones noprint"><button class="ghost" id="nuevo" type="button">Nuevo informe</button><button id="imprimir" type="button">Imprimir / PDF</button></div>
@@ -139,6 +163,7 @@ footer{margin-top:18px;font-size:12px;color:var(--muted)}
 <script>
 {
 const BASE = "https://raw.githubusercontent.com/IGZ-Inversiones/igz-indices/main/data/";
+const PDFJS = "https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/";
 const PERFILES = {Conservador: 5, Moderado: 10, Agresivo: 20};
 const $ = id => document.getElementById(id);
 const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
@@ -146,14 +171,15 @@ const store = {get(k){try{return JSON.parse(localStorage.getItem("igz-inf-" + k)
 
 // ---------- formato
 const nf1 = new Intl.NumberFormat("es-AR", {minimumFractionDigits: 1, maximumFractionDigits: 1});
+const nf2 = new Intl.NumberFormat("es-AR", {minimumFractionDigits: 2, maximumFractionDigits: 2});
 const nf0 = new Intl.NumberFormat("es-AR", {maximumFractionDigits: 0});
-const pct = (x, s) => x == null || !isFinite(x) ? "n/d" : (s && x > 0 ? "+" : "") + nf1.format(x * 100) + "%";
+const pct = (x, s) => x == null || !isFinite(x) ? "n/d" : Math.abs(x) < 0.0005 ? "0,0%" : (s && x > 0 ? "+" : "") + nf1.format(x * 100) + "%";
 const pp = x => (Math.abs(x) < 0.0005 ? "" : x > 0 ? "+" : "") + nf1.format(Math.abs(x) < 0.0005 ? 0 : x * 100) + " pp";
 const usd = x => "USD " + nf0.format(x);
 const MES = ["ene","feb","mar","abr","may","jun","jul","ago","sep","oct","nov","dic"];
 const fDate = s => s.slice(8, 10) + "/" + s.slice(5, 7) + "/" + s.slice(0, 4);
 
-// ---------- fechas (todo en ISO yyyy-mm-dd, aritmética en UTC)
+// ---------- fechas y números
 const toDay = s => Date.UTC(+s.slice(0, 4), +s.slice(5, 7) - 1, +s.slice(8, 10)) / 864e5;
 const fromDay = n => new Date(n * 864e5).toISOString().slice(0, 10);
 function parseDate(v){
@@ -173,6 +199,8 @@ function num(v){
   else if (s.includes(",")) s = s.replace(",", ".");
   const n = parseFloat(s); return isFinite(n) ? n : 0;
 }
+const numAR = s => { const n = parseFloat(String(s).replace(/[^\d,\-]/g, "").replace(",", ".")); return isFinite(n) ? n : 0; };
+const normTk = t => String(t || "").replace(/\s+/g, "").toUpperCase();
 
 // ---------- datos de mercado
 const MKT = {};
@@ -181,22 +209,23 @@ async function cargarMercado(){
   const [pr, dol, ba] = await Promise.allSettled([get("precios.json"), get("dolares.json"), get("precios_ba.json")]);
   if (pr.status !== "fulfilled" || dol.status !== "fulfilled") throw new Error("No pude leer los precios del repo igz-indices.");
   MKT.us = pr.value; MKT.dol = dol.value; MKT.ba = ba.status === "fulfilled" ? ba.value : null;
+  const vivo = async p => { const r = await fetch("https://data912.com/live/" + p, {signal: AbortSignal.timeout(6000)}); return r.ok ? r.json() : []; };
+  MKT.vivo = {}; // ON y bonos: cotizan cada 100 nominales
+  for (const x of await Promise.allSettled([vivo("arg_corp"), vivo("arg_bonds")])) if (x.status === "fulfilled" && Array.isArray(x.value)) for (const o of x.value) if (o.c > 0) MKT.vivo[o.symbol] = o.c / 100;
   for (const t of ["SPY", "IEF"]) if (!MKT.us.series[t]) throw new Error("Falta " + t + " en precios.json");
-  return MKT;
 }
 function mapaSerie(dates, p){ const m = new Map(); for (let i = 0; i < dates.length; i++) if (p[i] != null && p[i] > 0) m.set(dates[i], p[i]); return m; }
-// alinea un Map fecha→valor al calendario con arrastre del último dato
 function alinear(m, cal, maxGap = 12){
   const out = new Array(cal.length).fill(null); let last = null, lastI = -1e9;
   const keys = [...m.keys()].sort(); let k = 0;
+  while (k < keys.length && keys[k] < cal[0]) { last = m.get(keys[k]); lastI = 0; k++; }
   for (let i = 0; i < cal.length; i++){
     while (k < keys.length && keys[k] <= cal[i]) { last = m.get(keys[k]); lastI = i; k++; }
     if (last != null && i - lastI <= maxGap) out[i] = last;
   }
   return out;
 }
-// saca picos aislados (dato erróneo que vuelve al día siguiente)
-function limpiarPicos(dates, p){
+function limpiarPicos(p){
   const q = p.slice(); let prev = -1;
   for (let i = 0; i < q.length; i++){
     if (q[i] == null) continue;
@@ -210,20 +239,19 @@ function limpiarPicos(dates, p){
   return q;
 }
 
-// ---------- lectura del Excel de Balanz
-function leerArchivo(file){
+// ---------- lectura: Excel de Movimientos
+function leerExcel(file){
   return new Promise((res, rej) => {
     const fr = new FileReader();
     fr.onload = e => { try {
       const wb = XLSX.read(new Uint8Array(e.target.result), {type: "array", cellDates: true});
-      let rows = [];
-      for (const n of wb.SheetNames) rows = rows.concat(XLSX.utils.sheet_to_json(wb.Sheets[n], {header: 1, raw: true, defval: null}));
+      let rows = []; for (const n of wb.SheetNames) rows = rows.concat(XLSX.utils.sheet_to_json(wb.Sheets[n], {header: 1, raw: true, defval: null}));
       res(rows);
     } catch (err) { rej(err); } };
     fr.onerror = () => rej(fr.error); fr.readAsArrayBuffer(file);
   });
 }
-function parseBalanz(rows){
+function parseMovimientos(rows){
   let hi = -1, H = [];
   for (let i = 0; i < Math.min(rows.length, 40); i++){
     const r = (rows[i] || []).map(c => (c == null ? "" : String(c)).toLowerCase().trim());
@@ -237,12 +265,11 @@ function parseBalanz(rows){
     const r = rows[i] || []; const d = parseDate(r[C.d]); if (!d) continue;
     const g = k => C[k] >= 0 ? r[C[k]] : null;
     const curTxt = String(g("cur") || "").toLowerCase();
-    out.push({d, tipo: String(g("tipo") || "").trim(), desc: String(g("desc") || "").trim(), tk: String(g("tk") || "").trim().toUpperCase(),
+    out.push({d, tipo: String(g("tipo") || "").trim(), desc: String(g("desc") || "").trim(), tk: normTk(g("tk")),
       q: num(g("q")), px: num(g("px")), cur: /d[oó]l|usd|u\$s|cable|mep/.test(curTxt) ? "USD" : "ARS", imp: num(g("imp"))});
   }
   return out;
 }
-// une tramos de distintos archivos sin duplicar los movimientos que se superponen
 function unir(listas){
   const cuenta = new Map();
   for (const l of listas){
@@ -252,136 +279,226 @@ function unir(listas){
   }
   return [...cuenta.values()].flat().sort((a, b) => a.d < b.d ? -1 : a.d > b.d ? 1 : 0);
 }
-
-// ---------- clasificación de movimientos
+// Reglas del export de Balanz (verificadas con exports reales)
 function clasificar(m){
   const t = m.tipo.toLowerCase(), ds = m.desc.toLowerCase();
-  const teso = /tesor/.test(t);
-  const transf = (/transferenc|recepci[oó]n de t|ingreso de t|egreso de t/.test(ds) && /t[ií]tul|especie|valores/.test(ds)) || /transferencia de t/.test(t);
-  const boleto = /boleto/.test(t), fondo = /fondo|fci/.test(t);
-  let dq = 0;
-  if ((boleto || fondo || transf) && m.tk && m.q){
-    if (m.q < 0) dq = m.q;
-    else if (transf) dq = /egreso|salida|env[ií]o|retiro|d[eé]bito/.test(ds) ? -m.q : m.q;
-    else if (/venta|rescate/.test(ds)) dq = -m.q;
-    else if (/compra|suscrip/.test(ds)) dq = m.q;
-    else dq = m.imp > 0 ? -m.q : m.q;
+  const r = {teso: /tesor/.test(t), transf: false, boleto: /boleto/.test(t), dq: 0, caja: true, split: false};
+  r.transf = (/transferenc|recepci[oó]n de t|ingreso de t|egreso de t/.test(ds) && /t[ií]tul|especie|valores/.test(ds)) || /transferencias?\s+(de\s+)?t[ií]t/.test(t);
+  if (!m.tk || !m.q) { if (r.transf) r.caja = false; return r; }
+  if (r.boleto){ if (m.px !== -1) r.dq = m.q < 0 ? m.q : (/venta/.test(ds) ? -m.q : m.q); }           // la fila con precio -1 es solo la comisión
+  else if (/fondo|fci/.test(t)){
+    if (/^liquidaci/.test(ds)) r.dq = 0;                                                              // débito/crédito de caja
+    else { r.dq = /rescate/.test(ds) ? -Math.abs(m.q) : Math.abs(m.q); r.caja = false; }              // alta/baja de cuotapartes
   }
-  return {teso, transf, boleto, fondo, dq};
+  else if (/dividendo/.test(t) && /acciones/.test(ds)){ r.dq = m.q; r.split = true; }                 // dividendo en acciones / cambio de ratio
+  else if (/cup[oó]n|amortiz|renta/.test(t + ds)) r.dq = m.q;                                         // amortización total: da de baja el bono
+  else if (r.transf){ r.dq = m.q < 0 ? m.q : (/egreso|salida|env[ií]o|retiro|d[eé]bito/.test(ds) ? -m.q : m.q); r.caja = false; }
+  return r;
 }
-const esBono = tk => /^(AL|GD|AE|AN|AO|TX|TZ|T\d|BP|DIC|PAR|BDC|PR|BA3|S\d)/.test(tk) || /O$/.test(tk) && tk.length === 5;
+
+// ---------- lectura: PDF "Posición consolidada" de Balanz
+let pdfjsListo = null;
+function cargarPdfjs(){
+  if (!pdfjsListo) pdfjsListo = new Promise((res, rej) => { const s = document.createElement("script"); s.src = PDFJS + "pdf.min.js";
+    s.onload = () => { window.pdfjsLib.GlobalWorkerOptions.workerSrc = PDFJS + "pdf.worker.min.js"; res(window.pdfjsLib); }; s.onerror = () => rej(new Error("No pude cargar el lector de PDF.")); document.head.appendChild(s); });
+  return pdfjsListo;
+}
+async function lineasPdf(file){
+  const lib = await cargarPdfjs();
+  const doc = await lib.getDocument({data: new Uint8Array(await file.arrayBuffer())}).promise;
+  const out = [];
+  for (let p = 1; p <= doc.numPages; p++){
+    const tc = await (await doc.getPage(p)).getTextContent();
+    const filas = [];
+    for (const it of tc.items){ if (!it.str || !it.str.trim()) continue; const y = it.transform[5], x = it.transform[4];
+      let f = filas.find(f => Math.abs(f.y - y) < 2.5); if (!f) filas.push(f = {y, it: []}); f.it.push({x, s: it.str}); }
+    filas.sort((a, b) => b.y - a.y);
+    for (const f of filas) out.push(f.it.sort((a, b) => a.x - b.x).map(i => i.s.trim()).join("  ").replace(/\s{3,}/g, "  "));
+  }
+  return out;
+}
+function parsePosicion(lineas){
+  const txt = lineas.join("\n");
+  const fecha = parseDate((txt.match(/Fecha resumen\s+(\d{2}\/\d{2}\/\d{4})/) || [])[1]);
+  if (!fecha || !/Posici[oó]n consolidada/i.test(txt)) return null;
+  const cuenta = ((txt.match(/Cuenta\s+(.+?)\s{2,}Fecha resumen/) || [])[1] || "").trim();
+  const total = numAR((txt.match(/Total\s+USD\s*([\d.,]+)/) || [])[1] || 0);
+  const mepPdf = numAR((txt.match(/MEP\s+\$\s*([\d.,]+)/) || [])[1] || 0);
+  const cash = {ARS: 0, USD: 0};
+  const mp = txt.match(/Pesos\s+\$\s*(-?[\d.,]+)/); if (mp) cash.ARS = numAR(mp[1]);
+  for (const m of txt.matchAll(/(D[oó]lares[^\n$]*?|US Dollar[^\n$]*?)\s+USD\s*(-?[\d.,]+)/g)) cash.USD += numAR(m[2]);
+  const items = [], raros = [];
+  const re = /^([A-Z0-9][A-Z0-9.\-]{0,11})\s+(.*?)\s+(-?[\d.]+(?:,\d+)?)\s+(-?[\d.,]+)\s+(?:u\$s|USD|US\$)\s*(-?[\d.,]+)\s+(?:u\$s|USD|US\$)\s*(-?[\d.,]+)\s*$/;
+  for (const l of lineas){
+    const m = l.replace(/\s+/g, " ").trim().match(re);
+    if (m){ const q = numAR(m[3]), px = numAR(m[5]), valor = numAR(m[6]); if (!q) continue;
+      items.push({tk: normTk(m[1]), desc: m[2], q, px: px >= 0.1 ? px : valor / q, valor}); }
+    else if (/(u\$s|USD)\s*[\d.,]+\s*$/.test(l) && /^[A-Z0-9]{2,}/.test(l) && !/^Total|Acciones|Bonos|Cedears|Corporativos|Fondos/.test(l)) raros.push(l);
+  }
+  const suma = items.reduce((s, x) => s + x.valor, 0) + cash.USD + (mepPdf ? cash.ARS / mepPdf : 0);
+  return {fecha, cuenta, total, mepPdf, cash, items, raros, suma};
+}
 
 // ---------- motor
-function calcular(movs){
+function calcular(movs, posiciones, sinPos){
   const M = MKT, diag = [];
-  const mep = new Map(M.dol.mep);
+  const pos0 = posiciones[0] || null;
+  const mep = new Map(M.dol.mep), mepK = [...mep.keys()].sort();
+  const mepOn = d => { let lo = 0, hi = mepK.length - 1, r = 0; while (lo <= hi){ const m = (lo + hi) >> 1; if (mepK[m] <= d){ r = m; lo = m + 1; } else hi = m - 1; } return mep.get(mepK[r]); };
   const usDates = M.us.dates;
-  const spyM = mapaSerie(usDates, M.us.series.SPY.p), iefM = mapaSerie(usDates, M.us.series.IEF.p);
-  const d0 = movs[0].d, last = [usDates[usDates.length - 1], movs[movs.length - 1].d].sort()[1];
-  const cal = []; for (let n = toDay(d0); n <= toDay(last); n++){ const wd = new Date(n * 864e5).getUTCDay(); if (wd && wd < 6) cal.push(fromDay(n)); }
-  if (!cal.length) throw new Error("No hay fechas hábiles en el archivo.");
-  const ix = new Map(cal.map((d, i) => [d, i]));
-  const idxDe = d => { let n = toDay(d); while (!ix.has(fromDay(n)) && n < toDay(last)) n++; return ix.get(fromDay(n)) ?? cal.length - 1; };
-  const mepK = [...mep.keys()].sort();
-  const mepOn = d => { let lo = 0, hi = mepK.length - 1, r = -1; while (lo <= hi){ const m = (lo + hi) >> 1; if (mepK[m] <= d){ r = m; lo = m + 1; } else hi = m - 1; } return mep.get(mepK[Math.max(r, 0)]); };
-  const MEP = alinear(mep, cal, 20), SPY = alinear(spyM, cal), IEF = alinear(iefM, cal);
-  for (let i = 0; i < cal.length; i++){ if (MEP[i] == null) MEP[i] = MEP.find(x => x != null); if (SPY[i] == null) SPY[i] = SPY.find(x => x != null); if (IEF[i] == null) IEF[i] = IEF.find(x => x != null); }
+  const t0 = pos0 ? pos0.fecha : movs[0].d;
+  const usados = movs.filter(m => pos0 ? m.d > t0 : true);
+  const ignorados = movs.length - usados.length;
+  if (ignorados) diag.push(`${ignorados} movimientos con fecha igual o anterior a la posición inicial (${fDate(t0)}) no se aplicaron: ya están en esa posición.`);
+  const lastD = [usDates[usDates.length - 1], usados.length ? usados[usados.length - 1].d : t0, ...posiciones.map(p => p.fecha)].sort().pop();
+  if (lastD > usDates[usDates.length - 1]) diag.push(`El S&P 500 tiene precio hasta el ${fDate(usDates[usDates.length - 1])} y el informe llega al ${fDate(lastD)}: la comparación puede cambiar cuando se actualice.`);
+  const cal = [t0]; for (let n = toDay(t0) + 1; n <= toDay(lastD); n++){ const wd = new Date(n * 864e5).getUTCDay(); if (wd && wd < 6) cal.push(fromDay(n)); }
+  const N = cal.length, ix = new Map(cal.map((d, i) => [d, i]));
+  const idxDe = d => { let n = toDay(d); while (!ix.has(fromDay(n)) && n < toDay(lastD)) n++; return ix.get(fromDay(n)) ?? N - 1; };
+  const MEP = alinear(mep, cal, 20).map(x => x ?? mepOn(t0));
+  const fill = a => { const f = a.find(x => x != null); return a.map(x => x ?? f); };
+  const SPY = fill(alinear(mapaSerie(usDates, M.us.series.SPY.p), cal)), IEF = fill(alinear(mapaSerie(usDates, M.us.series.IEF.p), cal));
+  const BIL = M.us.series.BIL ? fill(alinear(mapaSerie(usDates, M.us.series.BIL.p), cal)) : null;
 
-  // eventos por día
-  const ev = cal.map(() => []);
-  const tks = new Set();
-  for (const m of movs){ const c = clasificar(m); Object.assign(m, c, {i: idxDe(m.d)}); ev[m.i].push(m); if (c.dq) tks.add(m.tk); }
+  // eventos
+  const ev = cal.map(() => []), tks = new Set();
+  for (const m of usados){ Object.assign(m, clasificar(m), {i: idxDe(m.d)}); ev[m.i].push(m); if (m.dq) tks.add(m.tk); }
+  if (pos0) for (const it of pos0.items) tks.add(it.tk);
 
-  // tenencia y caja inicial inferidas (si el export no arranca en la apertura de la cuenta)
-  const run = {}, minQ = {}, cash = {ARS: 0, USD: 0}, minC = {ARS: 0, USD: 0};
-  for (const dia of ev){ for (const m of dia){ if (m.dq){ run[m.tk] = (run[m.tk] || 0) + m.dq; minQ[m.tk] = Math.min(minQ[m.tk] || 0, run[m.tk]); } if (m.imp && !m.transf) cash[m.cur] += m.imp; }
-    for (const c in cash) minC[c] = Math.min(minC[c], cash[c]); }
-  const openQ = {}; for (const t in minQ) if (minQ[t] < -1e-9) openQ[t] = -minQ[t];
-  const openC = {ARS: -minC.ARS, USD: -minC.USD};
-
-  // precio unitario en USD por especie: mercado (BYMA, cada precio al MEP de su propio día) calibrado con las operaciones, o última operación
-  const ops = {}; // tk -> [{i, px}] en USD
-  for (const m of movs){
-    if (!m.dq || !m.px || !m.imp) continue;
-    const u = Math.abs(m.q * m.px / m.imp); const esc10 = Math.pow(10, Math.round(Math.log10(u || 1)));
-    const pu = m.px / esc10;
-    (ops[m.tk] || (ops[m.tk] = [])).push({i: m.i, px: m.cur === "USD" ? pu : pu / mepOn(m.d)});
+  // tenencias diarias
+  const Q = {}; for (const t of tks) Q[t] = new Float64Array(N);
+  const q = {}; if (pos0) for (const it of pos0.items) q[it.tk] = (q[it.tk] || 0) + it.q;
+  const splits = {}; let openQ = {}; const Q0 = {...q};
+  if (!pos0 && sinPos){ // inferencia (solo si el usuario eligió seguir sin posición inicial)
+    const run = {}, mn = {}; for (const dia of ev) for (const m of dia) if (m.dq){ run[m.tk] = (run[m.tk] || 0) + m.dq; mn[m.tk] = Math.min(mn[m.tk] || 0, run[m.tk]); }
+    for (const t in mn) if (mn[t] < -1e-9){ openQ[t] = -mn[t]; q[t] = -mn[t]; Q0[t] = -mn[t]; }
   }
+  for (let i = 0; i < N; i++){
+    for (const m of ev[i]) if (m.dq){ if (m.split) (splits[m.tk] || (splits[m.tk] = [])).push({i, f: (q[m.tk] || 0) / ((q[m.tk] || 0) + m.dq)}); q[m.tk] = (q[m.tk] || 0) + m.dq; }
+    for (const t of tks) Q[t][i] = q[t] || 0;
+  }
+
+  // observaciones de precio (USD por unidad): posiciones en PDF y operaciones
+  const obs = {}; const addObs = (t, i, px, src) => { if (px > 0 && isFinite(px)) (obs[t] || (obs[t] = [])).push({i, px, src}); };
+  for (const p of posiciones){ const i = p === pos0 ? 0 : idxDe(p.fecha); for (const it of p.items) addObs(it.tk, i, it.px, "pdf"); }
+  for (const m of usados){
+    if (m.transf && m.tk && m.dq && m.px > 0){ addObs(m.tk, m.i, m.cur === "USD" ? m.px : m.px / mepOn(m.d), "tr"); continue; }
+    if (!m.tk || !m.q || !m.imp || m.px <= 0) continue;
+    const u = Math.abs(m.q * m.px / m.imp); if (!isFinite(u) || !u) continue;
+    const pu = m.px / Math.pow(10, Math.round(Math.log10(u)));
+    addObs(m.tk, m.i, m.cur === "USD" ? pu : pu / mepOn(m.d), "op");
+  }
+
+  // series cortas del repo (ON que se van juntando día a día) y precio en vivo: se usan como precios conocidos
+  for (const t of tks){
+    const sr = M.ba && M.ba.series[t]; let cortas = false;
+    if (sr){ const pts = []; sr.p.forEach((x, k) => { const d = M.ba.dates[k]; if (x > 0 && d >= t0 && d <= lastD) pts.push([d, x]); });
+      if (pts.length < Math.min(40, N / 3)){ cortas = pts.length > 0; for (const [d, x] of pts) addObs(t, idxDe(d), sr.cur === "USD" ? x : x / mepOn(d), "mkt"); } }
+    if ((!sr || cortas) && !M.us.series[t] && M.vivo && M.vivo[t]) addObs(t, N - 1, M.vivo[t] / mepOn("9999-12-31"), "vivo");
+  }
+
+  // precio diario por especie
   const PX = {}, fuente = {}, faltan = [];
-  const ba = M.ba;
-  for (const tk of tks){
-    let serie = null, nombre = null;
-    if (ba){
-      for (const cand of [tk, tk.replace(/[DC]$/, "")]){
-        const s = ba.series[cand]; if (!s) continue;
-        const p = limpiarPicos(ba.dates, s.p).map((x, k) => x == null ? null : (s.cur === "USD" ? x : x / mepOn(ba.dates[k])));
-        const al = alinear(mapaSerie(ba.dates, p), cal, 10);
-        if (al.filter(x => x != null).length >= 60){ serie = al; nombre = cand; break; }
-      }
+  const serieMercado = t => {
+    if (M.ba) for (const c of [t, t.replace(/[DC]$/, "")]){ const s = M.ba.series[c]; if (!s) continue;
+      const p = limpiarPicos(s.p).map((x, k) => x == null ? null : (s.cur === "USD" ? x : x / mepOn(M.ba.dates[k])));
+      const al = alinear(mapaSerie(M.ba.dates, p), cal, 10); if (al.filter(x => x != null).length >= Math.min(40, N / 3)) return {al, nombre: "BYMA " + c}; }
+    const u = M.us.series[t] || M.us.series[t.replace(/[DC]$/, "")];
+    if (u){ const al = alinear(mapaSerie(usDates, u.p), cal); if (al.some(x => x != null)) return {al, nombre: "EE.UU. " + u.y + " (por ratio)"}; }
+    return null;
+  };
+  const interp = (pts, i) => { if (!pts.length) return null; if (i <= pts[0].i) return pts[0].v; for (let k = 1; k < pts.length; k++) if (i <= pts[k].i){ const a = pts[k - 1], b = pts[k]; return b.i === a.i ? b.v : a.v + (b.v - a.v) * (i - a.i) / (b.i - a.i); } return pts[pts.length - 1].v; };
+  for (const t of tks){
+    const S = serieMercado(t);
+    // multiplicador por cambios de ratio/splits
+    const Mx = new Float64Array(N).fill(1);
+    for (const sp of (splits[t] || [])){
+      let aplicar = true;
+      if (S){ const a = S.al.slice(Math.max(0, sp.i - 4), sp.i).filter(x => x != null).pop(), b = S.al.slice(sp.i, sp.i + 3).find(x => x != null);
+        if (a && b){ const r = Math.log(b / a), f = Math.log(sp.f); aplicar = Math.abs(r - f) >= Math.abs(r); } }   // si la serie ya salta, no se ajusta
+      if (aplicar) for (let i = sp.i; i < N; i++) Mx[i] *= sp.f;
     }
+    const o = (obs[t] || []).slice().sort((a, b) => a.i - b.i);
     let arr = null;
-    if (serie){
-      const obs = (ops[tk] || []).filter(o => serie[o.i]).map(o => o.px / serie[o.i]).sort((a, b) => a - b);
-      let k = obs.length ? obs[Math.floor(obs.length / 2)] : (esBono(tk) ? 0.01 : 1);
-      const kp = Math.pow(10, Math.round(Math.log10(k)));
-      if (Math.abs(k / kp - 1) < 0.3){ arr = serie.map(x => x == null ? null : x * kp); fuente[tk] = "BYMA (" + nombre + ")"; }
-      else diag.push(`${tk}: el precio de BYMA no coincide con el de las operaciones (×${k.toFixed(2)}); se buscó otra fuente.`);
+    if (S){
+      let ks = o.filter(x => S.al[x.i]).map(x => ({i: x.i, v: x.px / (S.al[x.i] * Mx[x.i]), src: x.src}));
+      if (ks.length){
+        const med = ks.map(x => x.v).sort((a, b) => a - b)[Math.floor(ks.length / 2)];
+        const buenos = ks.filter(x => x.src === "pdf" || Math.abs(x.v / med - 1) < 0.3);
+        if (buenos.length < ks.length) diag.push(`${t}: ${ks.length - buenos.length} precio(s) de operación fuera de rango respecto del mercado; no se usaron para calibrar.`);
+        ks = buenos;
+        // con cierre de BYMA y sin PDF, las operaciones solo definen la escala (1 o cada 100): se usa el cierre puro
+        const esc10 = Math.pow(10, Math.round(Math.log10(med)));
+        const puro = S.nombre.startsWith("BYMA") && !ks.some(x => x.src === "pdf") && Math.abs(med / esc10 - 1) < 0.1;
+        arr = S.al.map((x, i) => x == null ? null : x * Mx[i] * (puro ? esc10 : interp(ks, i)));
+        fuente[t] = S.nombre;
+      } else if (!o.length && S.nombre.startsWith("BYMA")){ arr = S.al.map((x, i) => x == null ? null : x * Mx[i]); fuente[t] = S.nombre; }
     }
-    // respaldo: precio en EE.UU. (CEDEAR/ADR) con el ratio que surge de las propias operaciones
-    if (!arr && ops[tk]){
-      const us = M.us.series[tk] || M.us.series[tk.replace(/[DC]$/, "")];
-      if (us){
-        const su = alinear(mapaSerie(usDates, us.p), cal);
-        const r = ops[tk].filter(o => su[o.i]).map(o => o.px / su[o.i]).sort((a, b) => a - b);
-        if (r.length && r[Math.floor(r.length * 0.9)] / r[Math.floor(r.length * 0.1)] < 1.35){
-          const k = r[Math.floor(r.length / 2)];
-          arr = su.map(x => x == null ? null : x * k); fuente[tk] = "EE.UU. (" + us.y + ") por ratio";
-        }
-      }
-    }
-    if (!arr){
-      if (!ops[tk]) { diag.push(`${tk}: sin precio de mercado ni de operación; se valuó en cero.`); }
-      faltan.push(tk); fuente[tk] = "Última operación";
-      arr = new Array(cal.length).fill(null);
-    }
-    // completar huecos con la última operación y hacia atrás con el primer precio conocido
-    const opI = new Map((ops[tk] || []).map(o => [o.i, o.px]));
-    let lastP = null;
-    for (let i = 0; i < cal.length; i++){ if (arr[i] != null) lastP = arr[i]; else { if (opI.has(i)) lastP = opI.get(i); arr[i] = lastP; } }
-    const first = arr.find(x => x != null) ?? 0; for (let i = 0; i < cal.length && arr[i] == null; i++) arr[i] = first;
-    PX[tk] = arr;
+    // sin serie (o huecos): interpolación entre precios conocidos, respetando splits
+    const pts = o.map(x => ({i: x.i, v: x.px / Mx[x.i]}));
+    if (!arr){ if (o.length) { faltan.push(t); fuente[t] = "Interpolado" + (o.some(x => x.src === "vivo" || x.src === "mkt") ? " + precio actual" : " (sin precio actual)"); } else { fuente[t] = "Sin precio"; diag.push(`${t}: sin ningún precio; se valuó en cero.`); } arr = new Array(N).fill(null); }
+    for (let i = 0; i < N; i++) if (arr[i] == null) arr[i] = pts.length ? interp(pts, i) * Mx[i] : 0;
+    for (const x of o) if (x.src === "tr") arr[x.i] = x.px; // el día de la transferencia vale el precio con que la registró Balanz
+    PX[t] = arr;
   }
 
-  // simulación diaria
-  const q = {}; const caja = {ARS: openC.ARS, USD: openC.USD};
-  const V = new Array(cal.length).fill(0), F = new Array(cal.length).fill(0), TURN = new Array(cal.length).fill(0), DET = cal.map(() => ({}));
-  let abierto = false, valorInicial = 0;
-  for (let i = 0; i < cal.length; i++){
-    if (i === 0){
-      for (const t in openQ){ q[t] = openQ[t]; valorInicial += openQ[t] * PX[t][0]; }
-      valorInicial += openC.ARS / MEP[0] + openC.USD;
-      F[0] += valorInicial;
-    }
+  // valuación diaria
+  const caja = {ARS: pos0 ? pos0.cash.ARS : 0, USD: pos0 ? pos0.cash.USD : 0};
+  const V = new Float64Array(N), F = new Float64Array(N), TURN = new Float64Array(N), DET = cal.map(() => ({}));
+  const minC = {ARS: 0, USD: 0}; { const c = {...caja}; for (const dia of ev){ for (const m of dia) if (m.imp && m.caja) c[m.cur] += m.imp; minC.ARS = Math.min(minC.ARS, c.ARS); minC.USD = Math.min(minC.USD, c.USD); } }
+  if (!pos0 && sinPos){ caja.ARS -= minC.ARS; caja.USD -= minC.USD; }
+  for (let i = 0; i < N; i++){
     for (const m of ev[i]){
-      if (m.dq){
-        q[m.tk] = (q[m.tk] || 0) + m.dq;
-        const vUsd = Math.abs(m.dq * PX[m.tk][i]);
-        if (m.transf) F[i] += Math.sign(m.dq) * vUsd;
-        else if (m.boleto){ TURN[i] += vUsd; const k = (m.dq > 0 ? "c:" : "v:") + m.tk; DET[i][k] = (DET[i][k] || 0) + vUsd; }
-      }
-      if (m.imp && !m.transf) caja[m.cur] += m.imp;
+      if (m.imp && m.caja) caja[m.cur] += m.imp;
       if (m.teso) F[i] += m.cur === "USD" ? m.imp : m.imp / MEP[i];
+      if (m.dq && m.transf) F[i] += m.dq * PX[m.tk][i];
+      if (m.dq && m.boleto){ const v = Math.abs(m.dq * PX[m.tk][i]); TURN[i] += v; const k = (m.dq > 0 ? "c:" : "v:") + m.tk; DET[i][k] = (DET[i][k] || 0) + v; }
     }
     let v = caja.ARS / MEP[i] + caja.USD;
-    for (const t in q) if (q[t]) v += q[t] * PX[t][i];
+    for (const t of tks) if (Q[t][i]) v += Q[t][i] * PX[t][i];
     V[i] = v;
   }
-  if (Object.keys(openQ).length) diag.push(`El archivo no arranca en la apertura de la cuenta (hay ventas de ${Object.keys(openQ).join(", ")} sin compra previa): se tomó una tenencia inicial de ${usd(valorInicial)} al ${fDate(cal[0])}, como si fuera un aporte. Para mayor precisión, exportá los movimientos desde la apertura.`);
-  else if (valorInicial > 1) diag.push(`Se agregó un saldo inicial de caja de ${usd(valorInicial)} al ${fDate(cal[0])} para cubrir operaciones concertadas antes de acreditarse el dinero.`);
-  const neg = Object.entries(q).filter(([, x]) => x < -1e-6).map(([t]) => t);
-  if (neg.length) diag.push("Quedan posiciones negativas (revisar el archivo): " + neg.join(", "));
-  return {cal, V, F, MEP, SPY, IEF, TURN, DET, faltan, fuente, diag, tenencia: q};
+  F[0] = V[0]; // el primer día todo el valor es capital inicial (transferencias y depósitos de ese día ya están en V)
+  if (pos0){
+    const dif = pos0.total ? V[0] / pos0.total - 1 : 0;
+    diag.push(`Posición inicial al ${fDate(t0)}: ${pos0.items.length} especies, ${usd(V[0])} (Balanz informa ${usd(pos0.total)}${Math.abs(dif) > 0.002 ? ", diferencia " + pct(dif, true) : ""}).`);
+    if (pos0.raros.length) diag.push(`Líneas del PDF que no pude leer como tenencia: ${pos0.raros.slice(0, 5).join(" | ")}`);
+  } else if (sinPos){
+    const v0 = Object.keys(openQ).length ? `tenencia inferida de ${Object.keys(openQ).join(", ")}` : "sin tenencia inicial";
+    diag.push(`Sin PDF de posición inicial: se arrancó con ${v0} y saldo de caja para cubrir operaciones (${usd(V[0])}). El resultado es aproximado.`);
+  }
+  if (minC.ARS < -1 || minC.USD < -1) if (pos0) diag.push(`La caja llega a ser negativa (${minC.ARS < -1 ? "$ " + nf0.format(minC.ARS) : ""}${minC.USD < -1 ? " USD " + nf0.format(minC.USD) : ""}): suele ser por operaciones concertadas antes de acreditarse el dinero.`);
+  // control contra PDFs posteriores
+  for (const p of posiciones.slice(1)){
+    const i = idxDe(p.fecha), difs = [];
+    const set = new Set([...p.items.map(x => x.tk), ...[...tks].filter(t => Q[t][i] > 1e-6)]);
+    for (const t of set){ const a = p.items.filter(x => x.tk === t).reduce((s, x) => s + x.q, 0), b = Q[t] ? Q[t][i] : 0; if (Math.abs(a - b) > Math.max(0.5, 0.005 * Math.abs(a))) difs.push(`${t} (PDF ${nf2.format(a)} · calculado ${nf2.format(b)})`); }
+    diag.push(`Control al ${fDate(p.fecha)}: valor calculado ${usd(V[i])} vs Balanz ${usd(p.total)} (${pct(V[i] / p.total - 1, true)}). ` + (difs.length ? "Diferencias de cantidades: " + difs.join(", ") : "Las cantidades coinciden con el PDF."));
+  }
+  const neg = [...tks].filter(t => Q[t][N - 1] < -1e-6);
+  if (neg.length) diag.push("Quedan posiciones negativas (falta historia o un movimiento no reconocido): " + neg.join(", "));
+  return {cal, V: [...V], F: [...F], MEP, SPY, IEF, BIL, TURN, DET, faltan, fuente, diag, Q, Q0, PX, usados, tks: tks.size, nMovs: usados.length};
 }
+
+// ganancia por papel y contra el S&P 500 con la misma plata en las mismas fechas
+function atribucion(R, Vs){
+  const N = R.cal.length, u = N - 1, A = {}, fl = (t, i, x) => { const a = A[t] || (A[t] = {t, inv: 0, neto: 0, un: 0}); a.neto += x; a.un += x / R.SPY[i]; if (x > 0) a.inv += x; };
+  for (const t in R.Q0) if (R.Q0[t]) fl(t, 0, R.Q0[t] * R.PX[t][0]);
+  for (const m of R.usados){
+    if (!m.tk || !R.PX[m.tk] || m.teso) continue;
+    if (m.transf && m.dq) fl(m.tk, m.i, m.dq * R.PX[m.tk][m.i]);
+    else if (m.imp && m.caja) fl(m.tk, m.i, -(m.cur === "USD" ? m.imp : m.imp / R.MEP[m.i]));
+  }
+  const V = R.V[u], out = Object.values(A).map(a => { const v = R.Q[a.t][u] * R.PX[a.t][u]; return {...a, v, peso: v / V, gan: v - a.neto, rend: a.inv ? (v - a.neto) / a.inv : NaN, alfa: v - a.un * R.SPY[u]}; });
+  const s = k => out.reduce((x, a) => x + a[k], 0), ap = R.F.reduce((a, b) => a + b, 0);
+  const caja = {v: V - s("v"), peso: 1 - s("peso"), gan: V - ap - s("gan"), alfa: V - Vs[u] - s("alfa")};
+  return {out: out.sort((a, b) => b.alfa - a.alfa), caja, tot: {v: V, gan: V - ap, alfa: V - Vs[u], rend: (V - ap) / ap}};
+}
+const LOCALES = new Set("GGAL YPFD PAMP BMA CEPU LOMA TGSU2 TGNO4 TXAR ALUA CRES TECO2 IRSA EDN SUPV BBAR COME TRAN METR VALO BYMA CVH SAMI MIRG HARG AGRO BHIP BPAT CGPA2".split(" "));
+const ETFS = new Set("SPY QQQ DIA IWM EEM EWZ GLD SLV IBIT ETHA ARKK XLE XLF XLK XLU XLV XLI XLP XLY XLC XLB XLRE SMH URA".split(" "));
+const clase = t => LOCALES.has(t) ? "Acciones argentinas" : ETFS.has(t) ? "ETF (CEDEAR)" : /^[A-Z0-9]{4}[ODC]$/.test(t) && !(MKT.us.series[t]) ? "Obligaciones negociables" :
+  MKT.us.series[t] || (MKT.ba && MKT.ba.series[t] && /^[A-Z.]{1,5}$/.test(t)) ? "CEDEAR de acciones" : /\d/.test(t) || /^(DIC|PAR)/.test(t) ? "Bonos y letras" : "Otros";
+const COL = {"CEDEAR de acciones": "#122052", "ETF (CEDEAR)": "#4a6bc5", "Obligaciones negociables": "#b8860b", "Bonos y letras": "#dcb85a", "Acciones argentinas": "#00bf63", "Otros": "#7a5ea8", "Caja": "#b9c2d3"};
 
 function xirr(fl){
   if (fl.length < 2) return NaN;
@@ -392,25 +509,28 @@ function xirr(fl){
   return (lo + hi) / 2;
 }
 function espejo(lvl, F){ let u = 0; return F.map((f, i) => { u += f / lvl[i]; return u * lvl[i]; }); }
-function metricas(cal, V, F){
-  let s = V.findIndex(v => v > 1); if (s < 0) return null;
-  const eq = [1], r = []; let pico = 1, maxDD = 0, iDD = s, iPico = s, iPicoHoy = s;
+function metricas(cal, V, F, rfd){
+  const s = V.findIndex(v => v > 1); if (s < 0) return null;
+  const eq = [1], r = []; let pico = 1, maxDD = 0, iDD = s, iPico = s;
   for (let i = s + 1; i < V.length; i++){
     const ri = V[i - 1] > 1 ? (V[i] - F[i]) / V[i - 1] - 1 : 0; r.push(ri);
     const e = eq[eq.length - 1] * (1 + ri); eq.push(e);
     if (e >= pico){ pico = e; iPico = i; }
     const dd = e / pico - 1; if (dd < maxDD){ maxDD = dd; iDD = i; }
-    iPicoHoy = iPico;
   }
   const dd = []; { let p = 0; for (const e of eq){ p = Math.max(p, e); dd.push(e / p - 1); } }
-  const dias = toDay(cal[V.length - 1]) - toDay(cal[s]);
-  const twr = Math.pow(eq[eq.length - 1], 365.25 / Math.max(dias, 1)) - 1;
-  const mean = r.reduce((a, b) => a + b, 0) / r.length, sd = Math.sqrt(r.reduce((a, b) => a + (b - mean) ** 2, 0) / (r.length - 1));
+  const dias = Math.max(1, toDay(cal[V.length - 1]) - toDay(cal[s])), anios = dias / 365.25, anual = anios >= 1;
+  const tot = eq[eq.length - 1] - 1, twrA = Math.pow(1 + tot, 1 / anios) - 1;
+  const n = r.length, mean = r.reduce((a, b) => a + b, 0) / n, sd = Math.sqrt(r.reduce((a, b) => a + (b - mean) ** 2, 0) / (n - 1));
+  const porAnio = n / anios, ex = rfd ? r.map((x, j) => x - rfd[j]) : r, mex = ex.reduce((a, b) => a + b, 0) / n;
   const fl = []; for (let i = s; i < V.length; i++) if (Math.abs(F[i]) > 0.005) fl.push([cal[i], -F[i]]); fl.push([cal[V.length - 1], V[V.length - 1]]);
-  const aportes = F.slice(s).reduce((a, b) => a + b, 0);
-  return {s, eq, dd, r, twr, tir: xirr(fl), maxDD, fDD: cal[iDD], ddHoy: dd[dd.length - 1], fPico: cal[iPicoHoy], vol: sd * Math.sqrt(252),
-          final: V[V.length - 1], aportes, resultado: V[V.length - 1] - aportes, dias};
+  const tir = xirr(fl), aportes = F.slice(s).reduce((a, b) => a + b, 0);
+  return {s, eq, dd, r, anual, rend: anual ? twrA : tot, tir: anual ? tir : Math.pow(1 + tir, anios) - 1, twrA, maxDD, fDD: cal[iDD], ddHoy: dd[dd.length - 1], fPico: cal[iPico],
+          vol: sd * Math.sqrt(porAnio), sharpe: sd ? mex / sd * Math.sqrt(porAnio) : NaN, final: V[V.length - 1], aportes, resultado: V[V.length - 1] - aportes, dias};
 }
+function semanal(cal, s, eq){ const out = []; let last = null; for (let j = 0; j < eq.length; j++){ const d = new Date(toDay(cal[s + j]) * 864e5); const wk = Math.floor((toDay(cal[s + j]) + 3) / 7); if (last && wk !== last.wk) out.push(last.v); last = {wk, v: eq[j]}; } if (last) out.push(last.v); return out.slice(1).map((v, k) => v / out[k] - 1); }
+function corr(a, b){ const n = Math.min(a.length, b.length); if (n < 4) return NaN; const ma = a.slice(0, n).reduce((x, y) => x + y, 0) / n, mb = b.slice(0, n).reduce((x, y) => x + y, 0) / n;
+  let c = 0, va = 0, vb = 0; for (let i = 0; i < n; i++){ c += (a[i] - ma) * (b[i] - mb); va += (a[i] - ma) ** 2; vb += (b[i] - mb) ** 2; } return c / Math.sqrt(va * vb); }
 function captura(cal, s, rp, rb){
   const mes = new Map();
   for (let j = 0; j < rp.length; j++){ const k = cal[s + 1 + j].slice(0, 7); const x = mes.get(k) || [1, 1]; x[0] *= 1 + rp[j]; x[1] *= 1 + rb[j]; mes.set(k, x); }
@@ -441,7 +561,7 @@ function dibujar(st){
   const L = narrow ? 44 : 58, Rr = 10, top = 8, h1 = Math.round(H * 0.56), gap = 34, h2 = H - h1 - gap - 26;
   const X = j => L + (W - L - Rr) * j / Math.max(n - 1, 1);
   const vals = [...Vc.slice(s), ...Vs.slice(s), ...Vt.slice(s)];
-  let vmin = Math.min(...vals), vmax = Math.max(...vals); const pad = (vmax - vmin) * 0.06; vmin = Math.max(0, vmin - pad); vmax += pad;
+  let vmin = Math.min(...vals), vmax = Math.max(...vals); const pad = (vmax - vmin) * 0.06 || vmax * 0.05; vmin = Math.max(0, vmin - pad); vmax += pad;
   const Y = v => top + h1 - (v - vmin) / (vmax - vmin) * h1;
   const ddMin = Math.min(-0.05, mc.maxDD, Math.min(...ddS), -lim) * 1.12, y2o = top + h1 + gap;
   const Y2 = v => y2o + (v / ddMin) * h2;
@@ -451,10 +571,10 @@ function dibujar(st){
   let g = "";
   for (const v of ticks(vmin, vmax, narrow ? 4 : 6)) g += `<line x1="${L}" x2="${W - Rr}" y1="${Y(v)}" y2="${Y(v)}" stroke="#e8ebf0"/><text x="${L - 6}" y="${Y(v) + 4}" text-anchor="end" font-size="11" fill="#667085">${fK(v)}</text>`;
   for (const v of ticks(ddMin, 0, 4)) g += `<line x1="${L}" x2="${W - Rr}" y1="${Y2(v)}" y2="${Y2(v)}" stroke="#e8ebf0"/><text x="${L - 6}" y="${Y2(v) + 4}" text-anchor="end" font-size="11" fill="#667085">${Math.round(v * 100)}%</text>`;
-  // años
-  let lastY = "";
-  for (let j = 0; j < n; j++){ const y = cal[s + j].slice(0, 4); if (y !== lastY){ if (lastY && (!narrow || +y % 2 === 0)) g += `<line x1="${X(j)}" x2="${X(j)}" y1="${y2o + h2}" y2="${y2o + h2 + 5}" stroke="#98a2b3"/><text x="${X(j)}" y="${y2o + h2 + 19}" text-anchor="middle" font-size="11.5" fill="#475467">${y}</text>`; lastY = y; } }
-  // decisiones
+  const corto = n < 400; let lastK = "";
+  for (let j = 0; j < n; j++){ const d = cal[s + j], key = corto ? d.slice(0, 7) : d.slice(0, 4);
+    if (key !== lastK){ if (lastK && (!narrow || (corto ? (+d.slice(5, 7)) % 2 === 1 : +d.slice(0, 4) % 2 === 0))){ const lab = corto ? MES[+d.slice(5, 7) - 1] + (d.slice(5, 7) === "01" ? " " + d.slice(2, 4) : "") : d.slice(0, 4);
+      g += `<line x1="${X(j)}" x2="${X(j)}" y1="${y2o + h2}" y2="${y2o + h2 + 5}" stroke="#98a2b3"/><text x="${X(j)}" y="${y2o + h2 + 19}" text-anchor="middle" font-size="11.5" fill="#475467">${lab}</text>`; } lastK = key; } }
   for (const d of decs){ const x = X(d.i - s); g += `<line x1="${x}" x2="${x}" y1="${top}" y2="${y2o + h2}" stroke="#122052" stroke-opacity=".18" stroke-dasharray="2 3"/><path d="M${x - 4} ${top} L${x + 4} ${top} L${x} ${top + 7}Z" fill="#122052"><title>${esc(fDate(cal[d.i]))}</title></path>`; }
   g += `<path d="${path(Vt.slice(s), Y)}" fill="none" stroke="#b8860b" stroke-width="1.4" stroke-dasharray="5 3"/>`;
   g += `<path d="${path(Vs.slice(s), Y)}" fill="none" stroke="#8a94a6" stroke-width="1.4"/>`;
@@ -465,65 +585,118 @@ function dibujar(st){
   g += `<line x1="${L}" x2="${W - Rr}" y1="${Y2(-lim)}" y2="${Y2(-lim)}" stroke="#1d2433" stroke-dasharray="6 4" stroke-width="1.2"/>`;
   const limTxt = `Límite del perfil: ${pct(-lim)}`;
   g += `<rect x="${L + 4}" y="${Y2(-lim) - 18}" width="${limTxt.length * 6.6 + 8}" height="16" rx="3" fill="#fff" fill-opacity=".9"/><text x="${L + 8}" y="${Y2(-lim) - 6}" font-size="11.5" font-weight="700" fill="#1d2433">${limTxt}</text>`;
-  const jD = cal.indexOf(mc.fDD) - s, xD = X(jD), yD = Y2(mc.maxDD), lab = `${mc.fDD.slice(0, 4)}: ${pct(mc.maxDD)}`;
+  const jD = cal.indexOf(mc.fDD) - s, xD = X(jD), yD = Y2(mc.maxDD), lab = `${fDate(mc.fDD).slice(0, 5)}/${mc.fDD.slice(2, 4)}: ${pct(mc.maxDD)}`;
   const derecha = xD < W * 0.7;
   g += `<circle cx="${xD}" cy="${yD}" r="4" fill="#b3261e"/><text x="${xD + (derecha ? 8 : -8)}" y="${yD + 4}" text-anchor="${derecha ? "start" : "end"}" font-size="12" font-weight="700" fill="#b3261e" paint-order="stroke" stroke="#fff" stroke-width="3">${lab}</text>`;
   const hoy = mc.ddHoy > -0.005 ? "HOY: en máximos" : `HOY: ${pct(mc.ddHoy)}`;
   const hoy2 = mc.ddHoy > -0.005 ? "" : `desde el ${+mc.fPico.slice(8, 10)} de ${MES[+mc.fPico.slice(5, 7) - 1]}`;
   const bw = narrow ? 120 : 140;
-  g += `<circle cx="${X(n - 1)}" cy="${Y2(mc.ddHoy)}" r="3.5" fill="#b3261e"/><rect x="${W - Rr - bw}" y="${y2o + h2 - 46}" width="${bw}" height="40" rx="6" fill="#fff" stroke="#b3261e"/><text x="${W - Rr - bw / 2}" y="${y2o + h2 - (hoy2 ? 29 : 21)}" text-anchor="middle" font-size="12.5" font-weight="700" fill="#b3261e">${hoy}</text>${hoy2 ? `<text x="${W - Rr - bw / 2}" y="${y2o + h2 - 13}" text-anchor="middle" font-size="10.5" fill="#667085">${hoy2}</text>` : ""}`;
-  // caja de métricas
-  if (!narrow){ const lines = [["Rend. anual", pct(mc.twr)], ["Volatilidad", pct(mc.vol)], ["Peor caída", pct(mc.maxDD)]];
+  g += `<circle cx="${X(n - 1)}" cy="${Y2(mc.ddHoy)}" r="3.5" fill="#b3261e"/><text x="${W - Rr}" y="${y2o - 10}" text-anchor="end" font-size="12.5" font-weight="700" fill="#b3261e">${hoy}${hoy2 && !narrow ? " " + hoy2 : ""}</text>`;
+  if (!narrow){ const lines = [[mc.anual ? "Rend. anual" : "Rend. período", pct(mc.rend)], ["Volatilidad", pct(mc.vol)], ["Sharpe", nf2.format(mc.sharpe)], ["Peor caída", pct(mc.maxDD)]];
     g += `<rect x="${L + 10}" y="${top + 10}" width="170" height="${lines.length * 18 + 14}" rx="6" fill="#fff" stroke="#d0d5dd"/>` + lines.map((l, k) => `<text x="${L + 20}" y="${top + 29 + k * 18}" font-size="12" fill="#344054">${l[0]}</text><text x="${L + 170}" y="${top + 29 + k * 18}" font-size="12" font-weight="700" text-anchor="end" fill="#122052">${l[1]}</text>`).join(""); }
   svg.innerHTML = g;
 }
 
+// La cuenta arranca de cero si lo primero es un ingreso y nunca se vende, cobra ni gasta algo que no haya entrado antes
+function desdeCero(movs){
+  const q = {}, c = {ARS: 0, USD: 0}; let ing = 0, i = 0;
+  const p = movs.filter(m => m.d === movs[0].d).map(clasificar);
+  if (!p.some(k => k.teso || k.transf)) return false;
+  while (i < movs.length){
+    const d = movs[i].d, dia = []; while (i < movs.length && movs[i].d === d) dia.push(movs[i++]);
+    const ks = dia.map(clasificar);
+    ks.forEach((k, j) => { const m = dia[j]; if (k.dq > 0) q[m.tk] = (q[m.tk] || 0) + k.dq; });
+    for (let j = 0; j < dia.length; j++){ const m = dia[j], k = ks[j];
+      if (/dividendo|cup[oó]n|renta/i.test(m.tipo) && m.tk && !(q[m.tk] > 0)) return false;
+      if (k.dq < 0){ q[m.tk] = (q[m.tk] || 0) + k.dq; if (q[m.tk] < -1e-6) return false; }
+      if (m.imp && k.caja) c[m.cur] += m.imp; if (m.cur === "ARS") ing += Math.abs(m.imp); }
+    if (c.ARS < -0.03 * ing - 1000 || c.USD < -50) return false;
+  }
+  return true;
+}
+const CERO = () => !!MOVS && !POS.length && desdeCero(MOVS);
+
+// ---------- estado de carga
+let MOVS = null, POS = [], SINPOS = false, ESTADO = null, ARCH = {mov: [], pdf: []};
+function checklist(){
+  const it = [];
+  const p0 = POS[0], cero = CERO();
+  it.push(p0 ? ["ok", `<b>Posición inicial</b> · ${esc(fDate(p0.fecha))} · ${p0.items.length} especies · ${usd(p0.total)}${Math.abs(p0.suma / p0.total - 1) > 0.01 ? ` <span class="neg">(suma leída ${usd(p0.suma)})</span>` : ""}`]
+              : cero ? ["ok", `<b>Cuenta desde cero</b> · arranca el ${esc(fDate(MOVS[0].d))} con ${MOVS.some(m => clasificar(m).transf) ? "títulos transferidos" : "un depósito"}, no hace falta la posición inicial. Si ya tenía cartera antes, sumá el PDF.`]
+              : [SINPOS ? "warn" : "bad", `<b>Posición inicial</b> · ${SINPOS ? "se sigue sin PDF: el resultado es aproximado" : "falta el PDF de Balanz \"Posición consolidada\" a la fecha de inicio"}`]);
+  if (MOVS){ const d0 = MOVS[0].d, d1 = MOVS[MOVS.length - 1].d; let w = "";
+    if (p0 && d0 > p0.fecha && toDay(d0) - toDay(p0.fecha) > 10) w = ` <span class="neg">· los movimientos empiezan ${toDay(d0) - toDay(p0.fecha)} días después de la posición: revisá que no falte un tramo</span>`;
+    it.push([w ? "warn" : "ok", `<b>Movimientos</b> · ${MOVS.length} · ${esc(fDate(d0))} a ${esc(fDate(d1))}${w}`]); }
+  else it.push(["bad", "<b>Movimientos</b> · falta el Excel de Movimientos de Balanz"]);
+  for (const p of POS.slice(1)) it.push(["ok", `<b>Posición de control</b> · ${esc(fDate(p.fecha))} · ${usd(p.total)}`]);
+  $("checks").innerHTML = it.map(([c, h]) => `<li class="${c}"><span class="ic">${c === "ok" ? "✓" : c === "warn" ? "!" : "✗"}</span><span>${h}</span></li>`).join("");
+  $("generar").disabled = !(MOVS && (p0 || cero || SINPOS) && MKT.us);
+  $("sinPos").classList.toggle("hidden", !!p0 || cero || SINPOS || !MOVS);
+}
+
 // ---------- informe
-let MOVS = null, ESTADO = null;
 function render(){
   if (!MOVS || !MKT.us) return;
   const lim = Math.abs(num($("limite").value)) / 100 || PERFILES[$("perfil").value] / 100;
-  const R = calcular(MOVS);
-  let s0 = R.V.findIndex(v => v > 1);
-  const desde = $("desde").value;
-  if (desde && desde > R.cal[s0]){ const k = R.cal.findIndex(d => d >= desde); if (k > 0 && k < R.cal.length - 5) s0 = k; }
-  const F = R.F.slice(); for (let i = 0; i < s0; i++) F[i] = 0; F[s0] = R.V[s0];
-  const Vc = R.V.map((v, i) => i < s0 ? 0 : v);
+  const cero = CERO(), R = calcular(MOVS, POS, SINPOS && !cero);
+  const F = R.F, Vc = R.V;
   const Vs = espejo(R.SPY, F), Vt = espejo(R.IEF, F);
-  const mc = metricas(R.cal, Vc, F), ms = metricas(R.cal, Vs, F), mt = metricas(R.cal, Vt, F);
+  const rfd = R.BIL ? R.BIL.slice(1).map((x, i) => x / R.BIL[i] - 1) : null;
+  const mc = metricas(R.cal, Vc, F, rfd), ms = metricas(R.cal, Vs, F, rfd), mt = metricas(R.cal, Vt, F, rfd);
   const s = mc.s; const [up, dn] = captura(R.cal, s, mc.r, ms.r);
+  const wc = semanal(R.cal, s, mc.eq), ws = semanal(R.cal, s, ms.eq), wt = semanal(R.cal, s, mt.eq);
+  mc.corrS = corr(wc, ws); mc.corrT = corr(wc, wt); ms.corrS = 1; ms.corrT = corr(ws, wt); mt.corrS = ms.corrT; mt.corrT = 1;
   const decs = decisiones(R, s);
-  const cumple = mc.maxDD >= -lim - 1e-9; const fuera = mc.dd.filter(x => x < -lim).length;
+  const cumple = mc.maxDD >= -lim - 1e-9, fuera = mc.dd.filter(x => x < -lim).length;
   const perfil = $("perfil").value, cli = $("cliente").value.trim() || "Cliente";
+  const per = mc.anual ? "anual" : "en el período";
   $("titulo").textContent = "Informe de cartera · " + cli;
   $("subtitulo").textContent = `Período ${fDate(R.cal[s])} – ${fDate(R.cal[R.cal.length - 1])} · Perfil ${perfil} · Valores en USD (MEP)`;
   $("cEstado").className = "card estado " + (cumple ? "ok" : "ko");
   $("eK").textContent = `Objetivo de riesgo · caída máxima tolerada ${pct(-lim)}`;
   $("eV").textContent = cumple ? "✓ Objetivo cumplido" : "✗ Se superó la caída máxima tolerada";
-  $("eN").textContent = cumple ? `La peor caída fue ${pct(mc.maxDD)}, dentro del límite del perfil ${perfil.toLowerCase()}.`
-    : `La peor caída fue ${pct(mc.maxDD)} (${fDate(mc.fDD)}). Estuvo ${fuera} ruedas por debajo del límite.`;
+  $("eN").textContent = cumple ? `La peor caída fue ${pct(mc.maxDD)}, dentro del límite del perfil ${perfil.toLowerCase()}.` : `La peor caída fue ${pct(mc.maxDD)} (${fDate(mc.fDD)}). Estuvo ${fuera} ruedas por debajo del límite.`;
   $("kDD").textContent = pct(mc.maxDD); $("kDDn").textContent = `S&P 500 en el mismo período: ${pct(ms.maxDD)}`;
-  $("kR").textContent = pct(mc.twr); $("kRn").textContent = `S&P 500 ${pct(ms.twr)} · Tesoro ${pct(mt.twr)}`;
-  const dif = mc.twr - ms.twr; $("kD").textContent = pp(dif); $("kD").className = "v " + (dif >= 0 ? "pos" : "neg");
-  $("kDn").textContent = `por año · vs Tesoro ${pp(mc.twr - mt.twr)}`;
-  const menos = mc.maxDD > ms.maxDD + 0.005;
-  $("lead").textContent = `Con una caída máxima de ${pct(mc.maxDD)} (el S&P 500 cayó ${pct(ms.maxDD)}), la cartera rindió ${pct(mc.twr)} anual: ` +
-    (Math.abs(dif) < 0.001 ? "rindió prácticamente lo mismo que el S&P 500" : dif >= 0 ? `le sacó ${nf1.format(dif * 100)} puntos por año al S&P 500` : `quedó ${nf1.format(-dif * 100)} puntos por año debajo del S&P 500`) +
-    (menos ? (dif >= 0 ? ", con menos riesgo." : ", a cambio de asumir menos riesgo.") : ".");
-  const filas = [["Rendimiento anual de la gestión", "twr", x => pct(x)], ["Rendimiento anual del cliente (con sus aportes)", "tir", x => pct(x)],
-    ["Resultado", "resultado", usd], ["Peor caída", "maxDD", x => pct(x)], ["Volatilidad anual", "vol", x => pct(x)]];
-  $("tabla").innerHTML = filas.map(([n, k, f]) => `<tr><td>${n}</td>${[mc, ms, mt].map(m => `<td>${f(m[k])}</td>`).join("")}</tr>`).join("") +
-    `<tr><td>Aportes netos</td><td>${usd(mc.aportes)}</td><td>${usd(ms.aportes)}</td><td>${usd(mt.aportes)}</td></tr>`;
-  $("captura").textContent = isFinite(up) && isFinite(dn) ? `En los meses de suba la cartera acompañó el ${nf0.format(up * 100)}% del S&P 500; en los de baja sufrió el ${nf0.format(dn * 100)}% de su caída.` : "";
+  $("kRk").textContent = mc.anual ? "Rendimiento anual de la gestión" : "Rendimiento de la gestión en el período";
+  $("kR").textContent = pct(mc.rend); $("kRn").textContent = `S&P 500 ${pct(ms.rend)} · Tesoro ${pct(mt.rend)}`;
+  const dif = mc.rend - ms.rend, plata = mc.final - ms.final;
+  $("kRn").textContent = `Time-weighted · S&P 500 ${pct(ms.rend)} (${pp(dif)}) · Tesoro ${pct(mt.rend)}`;
+  $("kDk").textContent = mc.anual ? "Rendimiento anual del cliente" : "Rendimiento del cliente en el período";
+  $("kD").textContent = pct(mc.tir); $("kDn").textContent = `TIR, con sus aportes · S&P 500 con los mismos aportes ${pct(ms.tir)} (${pp(mc.tir - ms.tir)})`;
+  const menos = mc.maxDD > ms.maxDD + 0.005, enP = mc.anual ? " por año" : "";
+  $("lead").textContent = `Con una caída máxima de ${pct(mc.maxDD)} (el S&P 500 cayó ${pct(ms.maxDD)}), la cartera rindió ${pct(mc.rend)} ${per}: ` +
+    (Math.abs(dif) < 0.001 ? "prácticamente lo mismo que el S&P 500" : dif >= 0 ? `le sacó ${nf1.format(dif * 100)} puntos${enP} al S&P 500` : `quedó ${nf1.format(-dif * 100)} puntos${enP} debajo del S&P 500`) +
+    (menos ? (dif >= 0 ? ", con menos riesgo." : ", a cambio de asumir menos riesgo.") : ".") +
+    (isFinite(mc.sharpe) ? ` Rendimiento por unidad de riesgo (Sharpe): ${nf2.format(mc.sharpe)} contra ${nf2.format(ms.sharpe)} del índice.` : "") +
+    ` En plata: con los mismos aportes en el S&P 500 hoy habría ${usd(ms.final)}, ${Math.abs(plata) < 1 ? "lo mismo" : usd(Math.abs(plata)) + (plata < 0 ? " más" : " menos")} que en la cartera.`;
+  const f2 = x => isFinite(x) ? nf2.format(x) : "n/d";
+  const filas = [[`Gestión ${per} (time-weighted)`, "rend", x => pct(x)], [`Cliente ${per} (TIR, con sus aportes)`, "tir", x => pct(x)],
+    ["Valor final", "final", usd], ["Resultado", "resultado", usd], ["Peor caída", "maxDD", x => pct(x)], ["Volatilidad anual", "vol", x => pct(x)],
+    ["Sharpe (rendimiento por unidad de riesgo)", "sharpe", f2], ["Correlación con el S&P 500", "corrS", f2], ["Correlación con el Tesoro", "corrT", f2]];
+  $("tabla").innerHTML = filas.map(([n, k, f], j) => `<tr${j === 6 ? ' class="sep"' : ""}><td>${n}</td>${[mc, ms, mt].map(m => `<td>${f(m[k])}</td>`).join("")}</tr>`).join("") +
+    `<tr class="sep"><td>Capital inicial + aportes netos</td><td>${usd(mc.aportes)}</td><td>${usd(ms.aportes)}</td><td>${usd(mt.aportes)}</td></tr>`;
+  $("captura").textContent = (isFinite(up) && isFinite(dn) ? `En los meses de suba la cartera acompañó el ${nf0.format(up * 100)}% del S&P 500; en los de baja sufrió el ${nf0.format(dn * 100)}% de su caída. ` : "") +
+    `Sharpe calculado con la tasa de las letras del Tesoro (BIL) como libre de riesgo; correlación con retornos semanales.`;
+  $("metodo").innerHTML = `Partimos de ${cero ? "la <b>apertura de la cuenta, el" : "la <b>posición real al"} ${esc(fDate(R.cal[s]))}</b>, y aplicamos cada operación, aporte y retiro en su fecha. El S&amp;P 500 y los bonos del Tesoro reciben <b>los mismos aportes en las mismas fechas</b>. La <b>gestión</b> (time-weighted) descuenta el efecto de los aportes y se compara con la variación del índice, que no tiene aportes. El <b>rendimiento del cliente</b> (TIR) incluye cuándo entró la plata y se compara con la TIR del índice con esos mismos aportes.` + (mc.anual ? "" : " Como el período es menor a un año, los rendimientos no se anualizan.");
   $("decis").innerHTML = decs.length ? decs.slice().reverse().map(d => `<li><b>${fDate(R.cal[d.i])}</b> · ${esc([d.c.length ? "Compra " + d.c.join(", ") : "", d.v.length ? "Venta " + d.v.join(", ") : ""].filter(Boolean).join(" · "))} <span class="note">(${nf0.format(d.peso * 100)}% de la cartera)</span></li>`).join("") : `<li class="note">Sin cambios grandes de composición en el período.</li>`;
-  const tot = Object.keys(R.fuente).length, mercado = Object.values(R.fuente).filter(x => !x.startsWith("Última")).length;
-  const dl = [`${MOVS.length} movimientos leídos · ${tot} especies · ${mercado} con precio diario de mercado` + (MKT.ba ? "" : " (todavía no está publicado precios_ba.json en el repo)"), ...R.diag];
-  $("diag").innerHTML = dl.map(x => `<li>${esc(x)}</li>`).join("");
-  $("faltan").classList.toggle("hidden", !R.faltan.length);
-  $("faltanTxt").value = R.faltan.join("\n");
-  $("pie").textContent = `Valuación diaria con las operaciones reales de la cuenta y precios de mercado (BYMA en pesos, convertidos al dólar MEP de cada día). Dividendos, rentas y amortizaciones se computan cuando se cobran. S&P 500 (SPY) y bonos del Tesoro EE.UU. 7-10 años (IEF) a retorno total. Precios al ${fDate(MKT.us.dates[MKT.us.dates.length - 1])}. No incluye impuestos. Rendimientos pasados no garantizan resultados futuros.`;
+  const at = atribucion(R, Vs), g = (x, f = usd) => `<span class="${x > 0.5 ? "pos" : x < -0.5 ? "neg" : ""}">${x > 0 ? "+" : ""}${f(x)}</span>`, sg = x => nf0.format(Math.abs(x) < 0.5 ? 0 : x);
+  $("atrib").innerHTML = at.out.map(a => `<tr><td>${esc(a.t)}${a.v < 0.5 ? " <span>(vendido)</span>" : ""}</td><td>${a.v < 0.5 ? "–" : pct(a.peso)}</td><td>${nf0.format(a.v)}</td><td>${g(a.gan, sg)}</td><td>${pct(a.rend, true)}</td><td>${g(a.alfa, sg)}</td></tr>`).join("") +
+    `<tr><td>Caja y otros</td><td>${pct(at.caja.peso)}</td><td>${sg(at.caja.v)}</td><td>${g(at.caja.gan, sg)}</td><td>–</td><td>${g(at.caja.alfa, sg)}</td></tr>` +
+    `<tr class="tot"><td>Total (USD)</td><td>100%</td><td>${nf0.format(at.tot.v)}</td><td>${g(at.tot.gan, sg)}</td><td>${pct(at.tot.rend, true)}</td><td>${g(at.tot.alfa, sg)}</td></tr>`;
+  const cl = {}; for (const a of at.out) if (a.v > 0.5){ const c = clase(a.t); (cl[c] || (cl[c] = {p: 0, g: 0})).p += a.peso; } for (const a of at.out) { const c = clase(a.t); if (cl[c]) cl[c].g += a.gan; }
+  if (at.caja.peso > 0.0005) cl.Caja = {p: at.caja.peso, g: at.caja.gan};
+  const co = Object.entries(cl).sort((a, b) => b[1].p - a[1].p), top = at.out.slice().sort((a, b) => b.v - a.v).slice(0, 5);
+  $("barra").innerHTML = co.map(([c, x]) => `<div style="flex:${Math.max(x.p, 0.002)};background:${COL[c]}" title="${c} ${pct(x.p)}"></div>`).join("");
+  $("clases").innerHTML = co.map(([c, x]) => `<span><i style="background:${COL[c]}"></i>${c} <b>${pct(x.p)}</b></span>`).join("") + `<span class="note" style="margin:0;flex-basis:100%">Los 5 papeles más grandes pesan ${pct(top.reduce((x, a) => x + a.peso, 0))}: ${top.map(a => esc(a.t) + " " + pct(a.peso)).join(", ")}.</span>`;
+  const vb = numAR($("balanz").value); if (vb > 0){ const e = mc.final / vb - 1; R.diag.unshift(`Control contra Balanz: la app calcula ${usd(mc.final)} al ${fDate(R.cal[R.cal.length - 1])} y Balanz informa ${usd(vb)} (${pct(e, true)}).` + (Math.abs(e) > 0.03 ? " La diferencia es grande: falta algún movimiento, la posición inicial o un precio." : " Diferencias chicas son normales por la fecha y el tipo de cambio que usa cada uno.")); }
+  window.__at = at;
+  const fu = Object.values(R.fuente), mercado = fu.filter(x => /BYMA|EE.UU./.test(x)).length;
+  $("diag").innerHTML = [`${R.nMovs} movimientos aplicados · ${R.tks} especies · ${mercado} con precio diario de mercado, ${R.faltan.length} interpoladas`, ...R.diag].map(x => `<li>${esc(x)}</li>`).join("");
+  $("faltan").classList.toggle("hidden", !R.faltan.length); $("faltanTxt").value = R.faltan.join("\n");
+  $("pie").textContent = `Valuación diaria con las operaciones reales de la cuenta y precios de mercado (BYMA en pesos al dólar MEP de cada día, data912 para bonos soberanos). Dividendos, rentas y amortizaciones se computan cuando se cobran. S&P 500 (SPY) y bonos del Tesoro EE.UU. 7-10 años (IEF) a retorno total. Precios al ${fDate(MKT.us.dates[MKT.us.dates.length - 1])}. No incluye impuestos. Rendimientos pasados no garantizan resultados futuros.`;
   $("setup").classList.add("hidden"); $("informe").classList.remove("hidden");
   ESTADO = {cal: R.cal, s, Vc, Vs, Vt, dd: mc.dd, ddS: ms.dd, lim, decs, mc};
+  window.__igz = {R, mc, ms, mt};
   dibujar(ESTADO);
 }
 
@@ -532,36 +705,46 @@ const drop = $("drop");
 ["dragenter", "dragover"].forEach(e => drop.addEventListener(e, ev => { ev.preventDefault(); drop.classList.add("on"); }));
 ["dragleave", "drop"].forEach(e => drop.addEventListener(e, ev => { ev.preventDefault(); drop.classList.remove("on"); }));
 drop.addEventListener("drop", ev => procesar([...ev.dataTransfer.files]));
-$("file").addEventListener("change", ev => procesar([...ev.target.files]));
+$("file").addEventListener("change", ev => { procesar([...ev.target.files]); ev.target.value = ""; });
 async function procesar(files){
   $("err").textContent = ""; if (!files.length) return;
-  $("files").textContent = files.map(f => f.name).join(" · ");
   try {
-    if (!MKT.us) await listo;
-    const listas = [];
-    for (const f of files){ const p = parseBalanz(await leerArchivo(f)); if (!p) throw new Error(`"${f.name}" no parece un export de Movimientos de Balanz (no encontré las columnas Concertación e Importe).`); listas.push(p); }
-    MOVS = unir(listas);
-    if (!MOVS.length) throw new Error("El archivo no tiene movimientos.");
-    render();
+    for (const f of files){
+      if (/\.pdf$/i.test(f.name) || f.type === "application/pdf"){
+        const p = parsePosicion(await lineasPdf(f));
+        if (!p) throw new Error(`"${f.name}" no parece un PDF de Posición consolidada de Balanz.`);
+        if (!p.items.length) throw new Error(`No encontré tenencias en "${f.name}".`);
+        POS = POS.filter(x => x.fecha !== p.fecha).concat(p).sort((a, b) => a.fecha < b.fecha ? -1 : 1);
+        if (p.cuenta && !$("cliente").value.trim()) $("cliente").value = p.cuenta.toLowerCase().replace(/(^|\s)\S/g, c => c.toUpperCase());
+      } else {
+        const m = parseMovimientos(await leerExcel(f));
+        if (!m) throw new Error(`"${f.name}" no parece un export de Movimientos de Balanz (no encontré las columnas Concertación e Importe).`);
+        ARCH.mov.push(m); MOVS = unir(ARCH.mov);
+      }
+    }
   } catch (e) { console.error(e); $("err").textContent = e.message || "No pude procesar el archivo."; }
+  checklist();
 }
-$("perfil").addEventListener("change", () => { $("limite").value = PERFILES[$("perfil").value]; store.set("perfil", $("perfil").value); render(); });
-$("limite").addEventListener("change", () => { const p = store.get("limites") || {}; p[$("perfil").value] = num($("limite").value); store.set("limites", p); render(); });
-$("desde").addEventListener("change", render);
-$("cliente").addEventListener("change", render);
-$("nuevo").addEventListener("click", () => { MOVS = null; $("file").value = ""; $("files").textContent = ""; $("cliente").value = ""; $("desde").value = ""; $("informe").classList.add("hidden"); $("setup").classList.remove("hidden"); $("titulo").textContent = "Informe de cartera"; $("subtitulo").textContent = "Soltá el Excel de Movimientos de Balanz para armar el informe"; });
+$("generar").addEventListener("click", () => { try { render(); } catch (e) { console.error(e); $("err").textContent = "Error al calcular: " + e.message; } });
+$("sinPos").addEventListener("click", () => { SINPOS = true; checklist(); });
+$("perfil").addEventListener("change", () => { $("limite").value = PERFILES[$("perfil").value]; store.set("perfil", $("perfil").value); if (ESTADO) render(); });
+$("limite").addEventListener("change", () => { const p = store.get("limites") || {}; p[$("perfil").value] = num($("limite").value); store.set("limites", p); if (ESTADO) render(); });
+$("cliente").addEventListener("change", () => { if (ESTADO) render(); });
+$("nuevo").addEventListener("click", () => { MOVS = null; POS = []; SINPOS = false; ESTADO = null; ARCH = {mov: [], pdf: []}; $("cliente").value = ""; $("balanz").value = ""; $("err").textContent = ""; checklist();
+  $("informe").classList.add("hidden"); $("setup").classList.remove("hidden"); $("titulo").textContent = "Informe de cartera"; $("subtitulo").textContent = "Soltá los movimientos de Balanz (Excel) y, si la cuenta ya tenía cartera, la posición inicial (PDF)"; });
 $("imprimir").addEventListener("click", () => { try { window.print(); } catch (e) {} });
 $("copiar").addEventListener("click", async () => { try { await navigator.clipboard.writeText($("faltanTxt").value); $("copiar").textContent = "Copiado"; } catch (e) { $("faltanTxt").select(); } });
 const ro = new ResizeObserver(() => ESTADO && dibujar(ESTADO)); ro.observe($("svg"));
 
-// inicio
 const lims = store.get("limites"); if (lims) for (const k in lims) if (PERFILES[k]) PERFILES[k] = lims[k];
 const pg = store.get("perfil"); if (pg && PERFILES[pg]) $("perfil").value = pg;
 $("limite").value = PERFILES[$("perfil").value];
-const listo = cargarMercado().then(() => {
+checklist();
+cargarMercado().then(() => {
   const f = MKT.us.dates[MKT.us.dates.length - 1];
-  $("status").innerHTML = `<span class="dot ok"></span>Precios actualizados al ${fDate(f)} · S&amp;P 500, Tesoro, dólar MEP` + (MKT.ba ? " y BYMA" : " (BYMA todavía no publicado: se usa el precio de cada operación)");
-}).catch(e => { $("status").innerHTML = `<span class="dot ko"></span>${esc(e.message)} Revisá la conexión a internet.`; throw e; });
+  $("status").innerHTML = `<span class="dot ok"></span>Precios actualizados al ${fDate(f)} · S&amp;P 500, Tesoro, MEP, BYMA y bonos`;
+  checklist();
+}).catch(e => { $("status").innerHTML = `<span class="dot ko"></span>${esc(e.message)} Revisá la conexión a internet.`; });
 }
 </script>
 </body>
