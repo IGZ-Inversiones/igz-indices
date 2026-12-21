@@ -115,7 +115,7 @@ textarea{width:100%;font:13px/1.4 ui-monospace,Menlo,Consolas,monospace;border:1
 .acciones{display:flex;gap:10px;flex-wrap:wrap;justify-content:flex-end;margin-top:18px}
 footer{margin-top:18px;font-size:12px;color:var(--muted)}
 @media(max-width:900px){.grid{grid-template-columns:1fr 1fr}.estado{grid-column:1/-1}.two{grid-template-columns:1fr}}
-@media(max-width:520px){.grid{grid-template-columns:1fr}.fig{height:380px}th,td{padding:8px 4px;font-size:13px}}
+@media(max-width:520px){.grid{grid-template-columns:1fr}#tabla td{font-size:12.5px}.fig{height:380px}th,td{padding:8px 4px;font-size:13px}}
 </style>
 <section id="informe" class="hidden">
   <div class="grid">
@@ -126,12 +126,12 @@ footer{margin-top:18px;font-size:12px;color:var(--muted)}
   </div>
   <p class="lead" id="lead"></p>
   <div class="card chart">
-    <div class="legend"><span><i style="background:var(--navy)"></i>Cartera</span><span><i style="background:var(--grey)"></i>S&amp;P 500 con los mismos aportes</span><span><i style="background:var(--gold)"></i>Bonos del Tesoro EE.UU. con los mismos aportes</span><span><i style="background:var(--red);opacity:.5"></i>Caída desde máximos</span></div>
+    <div class="legend"><span><i style="background:var(--navy)"></i>Cartera</span><span><i style="background:var(--grey)"></i>S&amp;P 500 con los mismos aportes</span><span><i style="background:var(--gold)"></i>Misma mezcla (S&amp;P 500 + Tesoro)</span><span><i style="background:var(--red);opacity:.5"></i>Caída desde máximos</span></div>
     <div class="fig"><svg id="svg" role="img" aria-label="Evolución de la cartera y caída desde máximos"></svg></div>
   </div>
   <div class="two">
     <div class="card">
-      <div style="overflow-x:auto"><table><thead><tr><th></th><th>Cartera</th><th>S&amp;P 500</th><th>Tesoro EE.UU.</th></tr></thead><tbody id="tabla"></tbody></table></div>
+      <div style="overflow-x:auto"><table><thead><tr><th></th><th>Cartera</th><th>Misma mezcla</th><th>S&amp;P 500</th><th>Tesoro EE.UU.</th></tr></thead><tbody id="tabla"></tbody></table></div>
       <div class="note" id="captura" style="margin-top:10px"></div>
     </div>
     <div class="card">
@@ -146,9 +146,15 @@ footer{margin-top:18px;font-size:12px;color:var(--muted)}
     <div class="barra" id="barra"></div><div class="clases" id="clases"></div>
   </div>
   <div class="card" style="margin-top:14px">
+    <div class="k">Tus decisiones contra la misma mezcla</div>
+    <div class="note" style="margin-bottom:6px">Cada dólar que fue a acciones y CEDEARs se compara con el S&amp;P 500, y cada dólar que fue a ON y bonos, con los bonos del Tesoro EE.UU., en la misma fecha.</div>
+    <div style="overflow-x:auto"><table class="atr"><thead><tr><th>Decisión</th><th>% de los aportes</th><th>Invertido neto</th><th>Ganancia</th><th>En su referencia</th><th>Diferencia</th></tr></thead><tbody id="mezcla"></tbody></table></div>
+    <p id="mezTxt" style="margin:12px 0 0;font-size:14.5px;max-width:90ch"></p>
+  </div>
+  <div class="card" style="margin-top:14px">
     <div class="k">Qué sumó y qué restó</div>
-    <div class="note" style="margin-bottom:6px">Ganancia de cada papel con sus compras, ventas y rentas. <b>Contra el S&amp;P 500</b>: cuánto más o menos dejó que poner esa misma plata, en las mismas fechas, en el índice.</div>
-    <div style="overflow-x:auto"><table class="atr"><thead><tr><th>Papel</th><th>Peso hoy</th><th>Valor</th><th>Ganancia</th><th>Sobre lo invertido</th><th>Contra el S&amp;P 500</th></tr></thead><tbody id="atrib"></tbody></table></div>
+    <div class="note" style="margin-bottom:6px">Ganancia de cada papel con sus compras, ventas y rentas. <b>Contra su referencia</b>: cuánto más o menos dejó que poner esa misma plata, en las mismas fechas, en el S&amp;P 500 (acciones y CEDEARs) o en bonos del Tesoro (ON y bonos).</div>
+    <div style="overflow-x:auto"><table class="atr"><thead><tr><th>Papel</th><th>Peso hoy</th><th>Valor</th><th>Ganancia</th><th>Sobre lo invertido</th><th>Contra su referencia</th></tr></thead><tbody id="atrib"></tbody></table></div>
   </div>
   <details class="card noprint"><summary>Calidad de los datos</summary><ul class="diag" id="diag"></ul>
     <div id="faltan" class="hidden"><p class="note">Especies sin precio diario de mercado: se valuaron interpolando entre los precios conocidos (operaciones, PDF y cotización actual si está). Para que el repo junte su precio cada día, agregalas a <b>tickers_ba.txt</b> del repo igz-indices:</p>
@@ -350,8 +356,10 @@ function calcular(movs, posiciones, sinPos){
   const usados = movs.filter(m => pos0 ? m.d > t0 : true);
   const ignorados = movs.length - usados.length;
   if (ignorados) diag.push(`${ignorados} movimientos con fecha igual o anterior a la posición inicial (${fDate(t0)}) no se aplicaron: ya están en esa posición.`);
-  const lastD = [usDates[usDates.length - 1], usados.length ? usados[usados.length - 1].d : t0, ...posiciones.map(p => p.fecha)].sort().pop();
-  if (lastD > usDates[usDates.length - 1]) diag.push(`El S&P 500 tiene precio hasta el ${fDate(usDates[usDates.length - 1])} y el informe llega al ${fDate(lastD)}: la comparación puede cambiar cuando se actualice.`);
+  // el informe termina en la última rueda con precio del S&P 500, para que cartera e índice lleguen al mismo día
+  const lastUS = usDates[usDates.length - 1], ultimo = [usados.length ? usados[usados.length - 1].d : t0, ...posiciones.map(p => p.fecha)].sort().pop();
+  const lastD = lastUS > t0 ? lastUS : ultimo;
+  if (ultimo > lastD && toDay(ultimo) - toDay(lastD) > 0) diag.push(`Hay datos hasta el ${fDate(ultimo)}, pero el S&P 500 tiene precio hasta el ${fDate(lastD)}: el informe termina ahí para comparar el mismo período.`);
   const cal = [t0]; for (let n = toDay(t0) + 1; n <= toDay(lastD); n++){ const wd = new Date(n * 864e5).getUTCDay(); if (wd && wd < 6) cal.push(fromDay(n)); }
   const N = cal.length, ix = new Map(cal.map((d, i) => [d, i]));
   const idxDe = d => { let n = toDay(d); while (!ix.has(fromDay(n)) && n < toDay(lastD)) n++; return ix.get(fromDay(n)) ?? N - 1; };
@@ -380,7 +388,7 @@ function calcular(movs, posiciones, sinPos){
 
   // observaciones de precio (USD por unidad): posiciones en PDF y operaciones
   const obs = {}; const addObs = (t, i, px, src) => { if (px > 0 && isFinite(px)) (obs[t] || (obs[t] = [])).push({i, px, src}); };
-  for (const p of posiciones){ const i = p === pos0 ? 0 : idxDe(p.fecha); for (const it of p.items) addObs(it.tk, i, it.px, "pdf"); }
+  for (const p of posiciones){ const i = p === pos0 ? 0 : idxDe(p.fecha); for (const it of p.items) addObs(it.tk, i, it.px, p.fecha > lastD ? "tarde" : "pdf"); }
   for (const m of usados){
     if (m.transf && m.tk && m.dq && m.px > 0){ addObs(m.tk, m.i, m.cur === "USD" ? m.px : m.px / mepOn(m.d), "tr"); continue; }
     if (!m.tk || !m.q || !m.imp || m.px <= 0) continue;
@@ -421,7 +429,7 @@ function calcular(movs, posiciones, sinPos){
     const o = (obs[t] || []).slice().sort((a, b) => a.i - b.i);
     let arr = null;
     if (S){
-      let ks = o.filter(x => S.al[x.i]).map(x => ({i: x.i, v: x.px / (S.al[x.i] * Mx[x.i]), src: x.src}));
+      let ks = o.filter(x => S.al[x.i] && x.src !== "tarde").map(x => ({i: x.i, v: x.px / (S.al[x.i] * Mx[x.i]), src: x.src}));
       if (ks.length){
         const med = ks.map(x => x.v).sort((a, b) => a - b)[Math.floor(ks.length / 2)];
         const buenos = ks.filter(x => x.src === "pdf" || Math.abs(x.v / med - 1) < 0.3);
@@ -473,7 +481,7 @@ function calcular(movs, posiciones, sinPos){
     const i = idxDe(p.fecha), difs = [];
     const set = new Set([...p.items.map(x => x.tk), ...[...tks].filter(t => Q[t][i] > 1e-6)]);
     for (const t of set){ const a = p.items.filter(x => x.tk === t).reduce((s, x) => s + x.q, 0), b = Q[t] ? Q[t][i] : 0; if (Math.abs(a - b) > Math.max(0.5, 0.005 * Math.abs(a))) difs.push(`${t} (PDF ${nf2.format(a)} · calculado ${nf2.format(b)})`); }
-    diag.push(`Control al ${fDate(p.fecha)}: valor calculado ${usd(V[i])} vs Balanz ${usd(p.total)} (${pct(V[i] / p.total - 1, true)}). ` + (difs.length ? "Diferencias de cantidades: " + difs.join(", ") : "Las cantidades coinciden con el PDF."));
+    diag.push(`Control al ${fDate(p.fecha)}${p.fecha > lastD ? ` (la app valúa al ${fDate(lastD)})` : ""}: valor calculado ${usd(V[i])} vs Balanz ${usd(p.total)} (${pct(V[i] / p.total - 1, true)}). ` + (difs.length ? "Diferencias de cantidades: " + difs.join(", ") : "Las cantidades coinciden con el PDF."));
   }
   const neg = [...tks].filter(t => Q[t][N - 1] < -1e-6);
   if (neg.length) diag.push("Quedan posiciones negativas (falta historia o un movimiento no reconocido): " + neg.join(", "));
@@ -482,22 +490,43 @@ function calcular(movs, posiciones, sinPos){
 
 // ganancia por papel y contra el S&P 500 con la misma plata en las mismas fechas
 function atribucion(R, Vs){
-  const N = R.cal.length, u = N - 1, A = {}, fl = (t, i, x) => { const a = A[t] || (A[t] = {t, inv: 0, neto: 0, un: 0}); a.neto += x; a.un += x / R.SPY[i]; if (x > 0) a.inv += x; };
+  const N = R.cal.length, u = N - 1, A = {}, fl = (t, i, x) => { const a = A[t] || (A[t] = {t, inv: 0, neto: 0, un: 0}); a.neto += x; a.un += x / (esRF(t) ? R.IEF : R.SPY)[i]; if (x > 0) a.inv += x; };
   for (const t in R.Q0) if (R.Q0[t]) fl(t, 0, R.Q0[t] * R.PX[t][0]);
   for (const m of R.usados){
     if (!m.tk || !R.PX[m.tk] || m.teso) continue;
     if (m.transf && m.dq) fl(m.tk, m.i, m.dq * R.PX[m.tk][m.i]);
     else if (m.imp && m.caja) fl(m.tk, m.i, -(m.cur === "USD" ? m.imp : m.imp / R.MEP[m.i]));
   }
-  const V = R.V[u], out = Object.values(A).map(a => { const v = R.Q[a.t][u] * R.PX[a.t][u]; return {...a, v, peso: v / V, gan: v - a.neto, rend: a.inv ? (v - a.neto) / a.inv : NaN, alfa: v - a.un * R.SPY[u]}; });
+  const V = R.V[u], out = Object.values(A).map(a => { const v = R.Q[a.t][u] * R.PX[a.t][u]; return {...a, v, peso: v / V, gan: v - a.neto, rend: a.inv ? (v - a.neto) / a.inv : NaN, alfa: v - a.un * (esRF(a.t) ? R.IEF : R.SPY)[u]}; });
   const s = k => out.reduce((x, a) => x + a[k], 0), ap = R.F.reduce((a, b) => a + b, 0);
-  const caja = {v: V - s("v"), peso: 1 - s("peso"), gan: V - ap - s("gan"), alfa: V - Vs[u] - s("alfa")};
-  return {out: out.sort((a, b) => b.alfa - a.alfa), caja, tot: {v: V, gan: V - ap, alfa: V - Vs[u], rend: (V - ap) / ap}};
+  const caja = {v: V - s("v"), peso: 1 - s("peso"), gan: V - ap - s("gan"), alfa: 0};
+  return {out: out.sort((a, b) => b.alfa - a.alfa), caja, tot: {v: V, gan: V - ap, alfa: s("alfa"), rend: (V - ap) / ap}};
 }
 const LOCALES = new Set("GGAL YPFD PAMP BMA CEPU LOMA TGSU2 TGNO4 TXAR ALUA CRES TECO2 IRSA EDN SUPV BBAR COME TRAN METR VALO BYMA CVH SAMI MIRG HARG AGRO BHIP BPAT CGPA2".split(" "));
 const ETFS = new Set("SPY QQQ DIA IWM EEM EWZ GLD SLV IBIT ETHA ARKK XLE XLF XLK XLU XLV XLI XLP XLY XLC XLB XLRE SMH URA".split(" "));
 const clase = t => LOCALES.has(t) ? "Acciones argentinas" : ETFS.has(t) ? "ETF (CEDEAR)" : /^[A-Z0-9]{4}[ODC]$/.test(t) && !(MKT.us.series[t]) ? "Obligaciones negociables" :
   MKT.us.series[t] || (MKT.ba && MKT.ba.series[t] && /^[A-Z.]{1,5}$/.test(t)) ? "CEDEAR de acciones" : /\d/.test(t) || /^(DIC|PAR)/.test(t) ? "Bonos y letras" : "Otros";
+const esRF = t => /^(Obligaciones|Bonos|Otros)/.test(clase(t));
+// misma plata, mismas fechas y misma proporción: lo que fue a acciones va al S&P 500 y lo que fue a renta fija, al Tesoro
+function mezclar(R){
+  const N = R.cal.length, G = {rv: {}, rf: {}}; for (const g in G) G[g] = {fl: new Float64Array(N), un: 0, esp: new Float64Array(N), v: 0, neto: 0};
+  const pone = (t, i, x) => { const g = G[esRF(t) ? "rf" : "rv"]; g.fl[i] += x; g.neto += x; };
+  for (const t in R.Q0) if (R.Q0[t]) pone(t, 0, R.Q0[t] * R.PX[t][0]);
+  for (const m of R.usados){ if (!m.tk || !R.PX[m.tk] || m.teso) continue;
+    if (m.transf && m.dq) pone(m.tk, m.i, m.dq * R.PX[m.tk][m.i]);
+    else if (m.imp && m.caja) pone(m.tk, m.i, -(m.cur === "USD" ? m.imp : m.imp / R.MEP[m.i])); }
+  const Vm = new Array(N); let falta = 0, recorte = false;
+  for (let i = 0; i < N; i++){
+    let caja = R.V[i]; for (const t in R.Q) if (R.Q[t][i]) caja -= R.Q[t][i] * R.PX[t][i];
+    for (const [g, lvl] of [[G.rv, R.SPY], [G.rf, R.IEF]]){
+      g.un += g.fl[i] / lvl[i]; if (g.un < 0){ const f = -g.un * lvl[i]; if (f > 1) recorte = true; falta += f; g.un = 0; }  // no se puede vender más de lo que vale la referencia
+      g.esp[i] = g.un * lvl[i]; }
+    Vm[i] = caja - falta + G.rv.esp[i] + G.rf.esp[i];
+  }
+  for (const t in R.Q) G[esRF(t) ? "rf" : "rv"].v += R.Q[t][N - 1] * R.PX[t][N - 1];
+  for (const k in G) G[k].ref = G[k].esp[N - 1];
+  return {Vm, G, falta, recorte};
+}
 const COL = {"CEDEAR de acciones": "#122052", "ETF (CEDEAR)": "#4a6bc5", "Obligaciones negociables": "#b8860b", "Bonos y letras": "#dcb85a", "Acciones argentinas": "#00bf63", "Otros": "#7a5ea8", "Caja": "#b9c2d3"};
 
 function xirr(fl){
@@ -640,12 +669,12 @@ function render(){
   const lim = Math.abs(num($("limite").value)) / 100 || PERFILES[$("perfil").value] / 100;
   const cero = CERO(), R = calcular(MOVS, POS, SINPOS && !cero);
   const F = R.F, Vc = R.V;
-  const Vs = espejo(R.SPY, F), Vt = espejo(R.IEF, F);
+  const Vs = espejo(R.SPY, F), Vt = espejo(R.IEF, F), MZ = mezclar(R), Vm = MZ.Vm;
   const rfd = R.BIL ? R.BIL.slice(1).map((x, i) => x / R.BIL[i] - 1) : null;
-  const mc = metricas(R.cal, Vc, F, rfd), ms = metricas(R.cal, Vs, F, rfd), mt = metricas(R.cal, Vt, F, rfd);
+  const mc = metricas(R.cal, Vc, F, rfd), ms = metricas(R.cal, Vs, F, rfd), mt = metricas(R.cal, Vt, F, rfd), mm = metricas(R.cal, Vm, F, rfd);
   const s = mc.s; const [up, dn] = captura(R.cal, s, mc.r, ms.r);
   const wc = semanal(R.cal, s, mc.eq), ws = semanal(R.cal, s, ms.eq), wt = semanal(R.cal, s, mt.eq);
-  mc.corrS = corr(wc, ws); mc.corrT = corr(wc, wt); ms.corrS = 1; ms.corrT = corr(ws, wt); mt.corrS = ms.corrT; mt.corrT = 1;
+  mc.corrS = corr(wc, ws); mc.corrT = corr(wc, wt); ms.corrS = 1; ms.corrT = corr(ws, wt); mt.corrS = ms.corrT; mt.corrT = 1; { const wm = semanal(R.cal, s, mm.eq); mm.corrS = corr(wm, ws); mm.corrT = corr(wm, wt); }
   const decs = decisiones(R, s);
   const cumple = mc.maxDD >= -lim - 1e-9, fuera = mc.dd.filter(x => x < -lim).length;
   const perfil = $("perfil").value, cli = $("cliente").value.trim() || "Cliente";
@@ -660,9 +689,9 @@ function render(){
   $("kRk").textContent = mc.anual ? "Rendimiento anual de la gestión" : "Rendimiento de la gestión en el período";
   $("kR").textContent = pct(mc.rend); $("kRn").textContent = `S&P 500 ${pct(ms.rend)} · Tesoro ${pct(mt.rend)}`;
   const dif = mc.rend - ms.rend, plata = mc.final - ms.final;
-  $("kRn").textContent = `Time-weighted · S&P 500 ${pct(ms.rend)} (${pp(dif)}) · Tesoro ${pct(mt.rend)}`;
+  $("kRn").textContent = `Time-weighted · misma mezcla ${pct(mm.rend)} (${pp(mc.rend - mm.rend)}) · S&P 500 ${pct(ms.rend)}`;
   $("kDk").textContent = mc.anual ? "Rendimiento anual del cliente" : "Rendimiento del cliente en el período";
-  $("kD").textContent = pct(mc.tir); $("kDn").textContent = `TIR, con sus aportes · S&P 500 con los mismos aportes ${pct(ms.tir)} (${pp(mc.tir - ms.tir)})`;
+  $("kD").textContent = pct(mc.tir); $("kDn").textContent = `TIR, con sus aportes · misma mezcla ${pct(mm.tir)} (${pp(mc.tir - mm.tir)}) · S&P 500 ${pct(ms.tir)}`;
   const menos = mc.maxDD > ms.maxDD + 0.005, enP = mc.anual ? " por año" : "";
   $("lead").textContent = `Con una caída máxima de ${pct(mc.maxDD)} (el S&P 500 cayó ${pct(ms.maxDD)}), la cartera rindió ${pct(mc.rend)} ${per}: ` +
     (Math.abs(dif) < 0.001 ? "prácticamente lo mismo que el S&P 500" : dif >= 0 ? `le sacó ${nf1.format(dif * 100)} puntos${enP} al S&P 500` : `quedó ${nf1.format(-dif * 100)} puntos${enP} debajo del S&P 500`) +
@@ -673,8 +702,8 @@ function render(){
   const filas = [[`Gestión ${per} (time-weighted)`, "rend", x => pct(x)], [`Cliente ${per} (TIR, con sus aportes)`, "tir", x => pct(x)],
     ["Valor final", "final", usd], ["Resultado", "resultado", usd], ["Peor caída", "maxDD", x => pct(x)], ["Volatilidad anual", "vol", x => pct(x)],
     ["Sharpe (rendimiento por unidad de riesgo)", "sharpe", f2], ["Correlación con el S&P 500", "corrS", f2], ["Correlación con el Tesoro", "corrT", f2]];
-  $("tabla").innerHTML = filas.map(([n, k, f], j) => `<tr${j === 6 ? ' class="sep"' : ""}><td>${n}</td>${[mc, ms, mt].map(m => `<td>${f(m[k])}</td>`).join("")}</tr>`).join("") +
-    `<tr class="sep"><td>Capital inicial + aportes netos</td><td>${usd(mc.aportes)}</td><td>${usd(ms.aportes)}</td><td>${usd(mt.aportes)}</td></tr>`;
+  $("tabla").innerHTML = filas.map(([n, k, f], j) => `<tr${j === 6 ? ' class="sep"' : ""}><td>${n}</td>${[mc, mm, ms, mt].map(m => `<td>${f(m[k])}</td>`).join("")}</tr>`).join("") +
+    `<tr class="sep"><td>Capital inicial + aportes netos</td><td>${usd(mc.aportes)}</td><td>${usd(mm.aportes)}</td><td>${usd(ms.aportes)}</td><td>${usd(mt.aportes)}</td></tr>`;
   $("captura").textContent = (isFinite(up) && isFinite(dn) ? `En los meses de suba la cartera acompañó el ${nf0.format(up * 100)}% del S&P 500; en los de baja sufrió el ${nf0.format(dn * 100)}% de su caída. ` : "") +
     `Sharpe calculado con la tasa de las letras del Tesoro (BIL) como libre de riesgo; correlación con retornos semanales.`;
   $("metodo").innerHTML = `Partimos de ${cero ? "la <b>apertura de la cuenta, el" : "la <b>posición real al"} ${esc(fDate(R.cal[s]))}</b>, y aplicamos cada operación, aporte y retiro en su fecha. El S&amp;P 500 y los bonos del Tesoro reciben <b>los mismos aportes en las mismas fechas</b>. La <b>gestión</b> (time-weighted) descuenta el efecto de los aportes y se compara con la variación del índice, que no tiene aportes. El <b>rendimiento del cliente</b> (TIR) incluye cuándo entró la plata y se compara con la TIR del índice con esos mismos aportes.` + (mc.anual ? "" : " Como el período es menor a un año, los rendimientos no se anualizan.");
@@ -683,6 +712,15 @@ function render(){
   $("atrib").innerHTML = at.out.map(a => `<tr><td>${esc(a.t)}${a.v < 0.5 ? " <span>(vendido)</span>" : ""}</td><td>${a.v < 0.5 ? "–" : pct(a.peso)}</td><td>${nf0.format(a.v)}</td><td>${g(a.gan, sg)}</td><td>${pct(a.rend, true)}</td><td>${g(a.alfa, sg)}</td></tr>`).join("") +
     `<tr><td>Caja y otros</td><td>${pct(at.caja.peso)}</td><td>${sg(at.caja.v)}</td><td>${g(at.caja.gan, sg)}</td><td>–</td><td>${g(at.caja.alfa, sg)}</td></tr>` +
     `<tr class="tot"><td>Total (USD)</td><td>100%</td><td>${nf0.format(at.tot.v)}</td><td>${g(at.tot.gan, sg)}</td><td>${pct(at.tot.rend, true)}</td><td>${g(at.tot.alfa, sg)}</td></tr>`;
+  const A = mc.aportes, rv = MZ.G.rv, rf = MZ.G.rf, cj = {neto: A - rv.neto - rf.neto, gan: at.caja.gan};
+  const dRV = rv.v - rv.ref, dRF = rf.v - rf.ref, selec = mc.final - mm.final, mezclaEf = mm.final - ms.final;
+  const fila = (n, x, v, ref) => `<tr><td>${n}</td><td>${pct(x.neto / A)}</td><td>${sg(x.neto)}</td><td>${g(v - x.neto, sg)}</td><td>${g(ref - x.neto, sg)}</td><td>${g(v - ref, sg)}</td></tr>`;
+  $("mezcla").innerHTML = (rv.neto || rv.v ? fila("Acciones y CEDEARs <span>vs S&amp;P 500</span>", rv, rv.v, rv.ref) : "") + (rf.neto || rf.v ? fila("ON y bonos <span>vs Tesoro</span>", rf, rf.v, rf.ref) : "") +
+    `<tr><td>Caja</td><td>${pct(cj.neto / A)}</td><td>${sg(cj.neto)}</td><td>${g(cj.gan, sg)}</td><td>${g(cj.gan - MZ.falta, sg)}</td><td>${g(MZ.falta, sg)}</td></tr>` +
+    `<tr class="tot"><td>Total (USD)</td><td>100%</td><td>${sg(A)}</td><td>${g(mc.resultado, sg)}</td><td>${g(mm.resultado, sg)}</td><td>${g(selec, sg)}</td></tr>`;
+  const mas = x => `${usd(Math.abs(x))} ${x >= 0 ? "a favor" : "en contra"}`;
+  $("mezTxt").innerHTML = `La diferencia total contra el S&amp;P 500 es de <b>${mas(mc.final - ms.final)}</b>. Se explica por la <b>mezcla</b> (tener renta fija y caja en vez de todo en el índice): <b>${mas(mezclaEf)}</b>; y por la <b>elección de los papeles</b>: <b>${mas(selec)}</b>` + (rv.v || rf.v ? ` (acciones y CEDEARs ${mas(dRV)}, ON y bonos ${mas(dRF)}).` : ".");
+  if (MZ.recorte) R.diag.push("En la comparación con la misma mezcla, alguna venta superó lo que valía la referencia ese día: se ajustó contra la caja.");
   const cl = {}; for (const a of at.out) if (a.v > 0.5){ const c = clase(a.t); (cl[c] || (cl[c] = {p: 0, g: 0})).p += a.peso; } for (const a of at.out) { const c = clase(a.t); if (cl[c]) cl[c].g += a.gan; }
   if (at.caja.peso > 0.0005) cl.Caja = {p: at.caja.peso, g: at.caja.gan};
   const co = Object.entries(cl).sort((a, b) => b[1].p - a[1].p), top = at.out.slice().sort((a, b) => b.v - a.v).slice(0, 5);
@@ -695,8 +733,8 @@ function render(){
   $("faltan").classList.toggle("hidden", !R.faltan.length); $("faltanTxt").value = R.faltan.join("\n");
   $("pie").textContent = `Valuación diaria con las operaciones reales de la cuenta y precios de mercado (BYMA en pesos al dólar MEP de cada día, data912 para bonos soberanos). Dividendos, rentas y amortizaciones se computan cuando se cobran. S&P 500 (SPY) y bonos del Tesoro EE.UU. 7-10 años (IEF) a retorno total. Precios al ${fDate(MKT.us.dates[MKT.us.dates.length - 1])}. No incluye impuestos. Rendimientos pasados no garantizan resultados futuros.`;
   $("setup").classList.add("hidden"); $("informe").classList.remove("hidden");
-  ESTADO = {cal: R.cal, s, Vc, Vs, Vt, dd: mc.dd, ddS: ms.dd, lim, decs, mc};
-  window.__igz = {R, mc, ms, mt};
+  ESTADO = {cal: R.cal, s, Vc, Vs, Vt: Vm, dd: mc.dd, ddS: ms.dd, lim, decs, mc};
+  window.__igz = {R, mc, ms, mt, mm, MZ};
   dibujar(ESTADO);
 }
 
