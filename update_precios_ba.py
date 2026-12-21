@@ -83,15 +83,36 @@ def precios_vivos():
     Las ON no tienen historia en ninguna fuente gratuita: se junta un precio por día."""
     out = {}
     for panel in ("arg_corp", "arg_bonds", "arg_notes"):
-        try:
-            url = f"https://data912.com/live/{panel}"
-            with urllib.request.urlopen(urllib.request.Request(url, headers=UA), timeout=40) as r:
-                for x in json.load(r):
-                    if x.get("c"):
-                        out.setdefault(x["symbol"], float(x["c"]) / 100)
-        except Exception as e:
-            print(f"ERR data912 {panel}: {e}", file=sys.stderr)
+        for intento in range(4):
+            try:
+                url = f"https://data912.com/live/{panel}"
+                with urllib.request.urlopen(urllib.request.Request(url, headers=UA), timeout=40) as r:
+                    datos = json.load(r)
+                n = 0
+                for x in datos:
+                    px = x.get("c") or 0
+                    if not px and x.get("px_bid") and x.get("px_ask"):  # sin cierre todavía: punta media
+                        px = (x["px_bid"] + x["px_ask"]) / 2
+                    if px:
+                        out.setdefault(str(x["symbol"]).strip().upper(), float(px) / 100)
+                        n += 1
+                print(f"data912 {panel}: {len(datos)} especies, {n} con precio", flush=True)
+                if n:
+                    break
+            except Exception as e:
+                print(f"ERR data912 {panel}: {e}", file=sys.stderr, flush=True)
+            time.sleep(5)
     return out
+
+
+def rueda(ahora):
+    """Fecha a la que corresponde el precio: antes de las 11 (apertura) es el de la rueda anterior."""
+    d = ahora.date()
+    if ahora.hour < 11:
+        d -= datetime.timedelta(days=1)
+    while d.weekday() > 4:
+        d -= datetime.timedelta(days=1)
+    return d.isoformat()
 
 
 def series_previas(path="data/precios_ba.json"):
@@ -108,8 +129,8 @@ def main():
     os.makedirs("data", exist_ok=True)
     bajadas, errores = {}, {}
     vivos, previas = precios_vivos(), series_previas()
-    # fecha de Argentina; el sábado y domingo no se agrega nada
-    hoy = datetime.datetime.now(datetime.timezone.utc) - datetime.timedelta(hours=3)
+    hoy = rueda(datetime.datetime.now(datetime.timezone.utc) - datetime.timedelta(hours=3))
+    print(f"precios vivos: {len(vivos)} · rueda {hoy}", flush=True)
     for local, yahoo in leer_tickers():
         err = None
         try:
@@ -123,8 +144,8 @@ def main():
                 bajadas[local] = fetch_data912(local)
             except Exception as e2:
                 serie = dict(previas.get(local, {}))
-                if local in vivos and hoy.weekday() < 5:
-                    serie[hoy.strftime("%Y-%m-%d")] = vivos[local]
+                if local in vivos:
+                    serie[hoy] = vivos[local]
                 if serie:
                     cur = "USD" if local[-1] in "DC" and len(local) >= 4 else "ARS"
                     bajadas[local] = (f"diario:{local}", cur, serie)
