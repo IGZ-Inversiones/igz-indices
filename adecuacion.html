@@ -1,0 +1,1092 @@
+<!DOCTYPE html>
+<html lang="es-AR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>IGZ · Adecuación de Carteras — Renta Variable</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Anton&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+<style>
+:root{
+  --navy:#122052; --navy-2:#1d2f6b; --green:#00bf63; --green-ink:#00894a;
+  --surface:#fcfcfb; --card:#ffffff; --line:#e4e3df; --grid:#efeee9;
+  --ink:#0b0b0b; --ink-2:#52514e; --ink-3:#8a8984;
+  --s1:#2a78d6; --s2:#eb6834; --gray-bm:#8a8984;
+  --good:#0ca30c; --warn:#fab219; --crit:#d03b3b;
+}
+*{box-sizing:border-box}
+body{margin:0;background:var(--surface);color:var(--ink);font:14px/1.45 Inter,system-ui,sans-serif}
+h1,h2,h3{font-family:Anton,Impact,sans-serif;font-weight:400;letter-spacing:.3px;margin:0}
+header{background:var(--navy);color:#fff;padding:14px 28px;display:flex;align-items:center;gap:18px;flex-wrap:wrap}
+.logo{font-family:Anton;font-size:30px;line-height:1;color:#fff;border-left:4px solid var(--green);padding-left:10px}
+.logo small{display:block;font:500 11px Inter;letter-spacing:.4px;color:#c9cde0;margin-top:3px}
+header .titulo{flex:1;min-width:260px}
+header .titulo h1{font-size:22px}
+header .titulo div{color:#c9cde0;font-size:13px}
+header .firma{text-align:right;font-size:12px;color:#c9cde0}
+main{max-width:1280px;margin:0 auto;padding:22px 28px 60px}
+section{margin-top:26px}
+section>h2{font-size:20px;color:var(--navy);margin-bottom:10px;display:flex;align-items:center;gap:10px}
+section>h2 .tag:empty{display:none}
+section>h2 .tag{font:600 11px Inter;background:#e7f8ef;color:var(--green-ink);border-radius:20px;padding:3px 9px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:16px}
+.grid{display:grid;gap:14px}
+.g2{grid-template-columns:repeat(auto-fit,minmax(460px,1fr))}
+.g3{grid-template-columns:repeat(auto-fit,minmax(300px,1fr))}
+.carga{display:grid;grid-template-columns:repeat(auto-fit,minmax(250px,1fr));gap:12px}
+.drop{border:2px dashed #c8cbd6;border-radius:10px;padding:14px;background:#fff;cursor:pointer;position:relative;transition:.15s}
+.drop:hover,.drop.over{border-color:var(--navy);background:#f5f6fa}
+.drop.ok{border-style:solid;border-color:var(--green);background:#f3fbf7}
+.drop b{display:block;color:var(--navy)}
+.drop span{font-size:12px;color:var(--ink-2)}
+.drop input{position:absolute;inset:0;opacity:0;cursor:pointer}
+.estado{font-size:12px;margin-top:6px;color:var(--ink-2)}
+.estado.ok{color:var(--green-ink);font-weight:600}
+.estado.err{color:var(--crit);font-weight:600}
+.ajustes{display:flex;gap:18px;flex-wrap:wrap;align-items:end;margin-top:14px}
+.ajustes label{font-size:12px;color:var(--ink-2);display:flex;flex-direction:column;gap:4px}
+select,input[type=number]{font:inherit;padding:6px 8px;border:1px solid #c8cbd6;border-radius:6px;background:#fff;min-width:120px}
+.seg{display:inline-flex;border:1px solid #c8cbd6;border-radius:6px;overflow:hidden}
+.seg button{font:inherit;border:0;background:#fff;padding:6px 12px;cursor:pointer;color:var(--ink-2)}
+.seg button.on{background:var(--navy);color:#fff}
+.btn{font:600 13px Inter;border:0;background:var(--navy);color:#fff;border-radius:6px;padding:8px 14px;cursor:pointer}
+.btn.sec{background:#fff;color:var(--navy);border:1px solid var(--navy)}
+.alertas{display:flex;flex-direction:column;gap:8px}
+.alerta{border-left:4px solid var(--warn);background:#fff8e6;padding:9px 12px;border-radius:6px;font-size:13px}
+.alerta.err{border-color:var(--crit);background:#fdeeee}
+.alerta.info{border-color:var(--s1);background:#eef4fc}
+.kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:10px}
+.kpi{background:#fff;border:1px solid var(--line);border-top:4px solid var(--navy);border-radius:10px;padding:12px 12px 10px;position:relative}
+.kpi .v{font-family:Anton;font-size:28px;line-height:1.1;color:var(--ink)}
+.kpi .n{font-weight:600;font-size:12px;color:var(--navy);text-transform:uppercase;letter-spacing:.3px}
+.kpi .c{font-size:11.5px;color:var(--ink-2);margin-top:3px}
+.kpi .i{position:absolute;top:8px;right:8px;width:20px;height:20px;border-radius:50%;border:1px solid #c8cbd6;background:#fff;font:600 11px Inter;color:var(--ink-2);cursor:pointer}
+.kpi .i:hover{background:var(--navy);color:#fff;border-color:var(--navy)}
+.exp{display:none;margin-top:8px;font-size:12px;color:var(--ink-2);border-top:1px solid var(--line);padding-top:8px}
+.exp code{font-size:11.5px;background:#f3f3f0;padding:1px 4px;border-radius:3px}
+.kpi.abierto .exp{display:block}
+.chart-box{position:relative;height:300px}
+.chart-box.alto{height:380px}
+.card h3{font-size:16px;color:var(--navy);margin-bottom:2px}
+.card .sub{font-size:12px;color:var(--ink-2);margin-bottom:10px}
+details.aprender{margin-top:10px;font-size:12.5px;color:var(--ink-2);background:#f6f7fb;border-radius:8px;padding:8px 12px}
+details.aprender summary{cursor:pointer;font-weight:600;color:var(--navy)}
+details.aprender p{margin:6px 0}
+table{border-collapse:collapse;width:100%;font-size:13px}
+th{text-align:left;font-weight:600;color:var(--ink-2);font-size:11.5px;text-transform:uppercase;letter-spacing:.3px;border-bottom:2px solid var(--line);padding:7px 8px;white-space:nowrap}
+td{border-bottom:1px solid var(--grid);padding:7px 8px;font-variant-numeric:tabular-nums}
+td.num,th.num{text-align:right;white-space:nowrap}
+tr:hover td{background:#fafaf8}
+.semaforo td:first-child{font-weight:600}
+.est{display:inline-flex;align-items:center;gap:6px;font-weight:600;font-size:12.5px}
+.est i{width:11px;height:11px;border-radius:50%;display:inline-block}
+.est.ok i{background:var(--good)} .est.ok{color:#077a07}
+.est.warn i{background:var(--warn)} .est.warn{color:#9a6a00}
+.est.crit i{background:var(--crit)} .est.crit{color:var(--crit)}
+.veredicto{display:flex;align-items:center;gap:14px;padding:12px 14px;border-radius:8px;margin-bottom:12px;font-weight:600}
+.veredicto.ok{background:#e9f7e9;color:#077a07}.veredicto.warn{background:#fff6dd;color:#8a5f00}.veredicto.crit{background:#fdeeee;color:#a32424}
+.veredicto .big{font-family:Anton;font-size:24px;font-weight:400}
+.limites input{width:70px;min-width:0;padding:4px 6px}
+.heat{border-collapse:separate;border-spacing:2px;width:auto;font-size:11.5px}
+.heat td{width:46px;height:34px;text-align:center;border:0;padding:0;border-radius:3px;font-weight:600}
+.heat th{border:0;font-size:11px;padding:2px 4px;text-transform:none;letter-spacing:0;color:var(--ink)}
+.heat th.col{writing-mode:vertical-rl;transform:rotate(180deg);height:52px;vertical-align:bottom}
+.heat-wrap{overflow-x:auto}
+.leyenda-heat{display:flex;align-items:center;gap:8px;font-size:11.5px;color:var(--ink-2);margin-top:8px}
+.leyenda-heat .barra{width:220px;height:10px;border-radius:5px;background:linear-gradient(90deg,#2a78d6,#f0efec,#e34948)}
+.oculto{display:none!important}
+.vistas{display:flex;gap:10px;margin-top:22px}
+.vistas button{flex:1;font:600 16px Anton,Impact,sans-serif;letter-spacing:.3px;color:var(--navy);background:#fff;border:2px solid var(--line);border-radius:10px;padding:12px 16px;cursor:pointer;text-align:left}
+.vistas button small{display:block;font:500 12px Inter;color:var(--ink-2);letter-spacing:0;margin-top:2px}
+.vistas button.on{border-color:var(--navy);background:var(--navy);color:#fff}
+.vistas button.on small{color:#c9cde0}
+.vacio{text-align:center;color:var(--ink-3);padding:40px 10px}
+.pill{display:inline-block;font-size:11px;border-radius:10px;padding:1px 7px;background:#eef0f6;color:var(--navy);font-weight:600}
+.pill.etf{background:#e8f4fd;color:#1c5cab}
+.pill.corta{background:#fff3d6;color:#8a5f00}
+footer{margin-top:40px;font-size:11.5px;color:var(--ink-3);border-top:1px solid var(--line);padding-top:12px}
+.tabla-scroll{overflow-x:auto}
+@media print{
+  body{background:#fff} .no-print,.kpi .i,.drop input{display:none!important}
+  .card,.kpi{break-inside:avoid} header{-webkit-print-color-adjust:exact;print-color-adjust:exact}
+  main{padding:10px} section{margin-top:14px}
+}
+</style>
+</head>
+<body>
+<header>
+  <div class="logo">IGZ<small>INVERSIONES</small></div>
+  <div class="titulo"><h1>Adecuación de cartera · Renta variable</h1><div id="hdr-cliente">Cargá la posición consolidada de Balanz para empezar</div></div>
+  <div class="firma">Ignacio Gómez · 221-4773484</div>
+</header>
+<main>
+
+<section class="no-print" id="sec-carga">
+  <h2>Datos</h2>
+  <div class="carga">
+    <div class="drop" id="drop-pdf"><b>Posición consolidada (PDF)</b><span>Resumen de cuenta de Balanz · obligatorio</span><input type="file" accept=".pdf" id="in-pdf"><div class="estado" id="st-pdf">Sin cargar</div></div>
+    <div class="drop" id="drop-mov"><b>Movimientos (Excel)</b><span>Export de Balanz · podés cargar varios archivos juntos</span><input type="file" accept=".xlsx,.xls,.csv" id="in-mov" multiple><div class="estado" id="st-mov">Sin cargar</div></div>
+    <div class="drop" id="drop-px"><b>Precios históricos</b><span>Se bajan solos de GitHub (igz-indices). Si falla, subí precios.json</span><input type="file" accept=".json" id="in-px"><div class="estado" id="st-px">Buscando…</div></div>
+  </div>
+  <div class="ajustes">
+    <label>Período de análisis<div class="seg" id="seg-periodo"><button data-a="1">1 año</button><button data-a="3" class="on">3 años</button><button data-a="5">5 años</button><button data-a="inicio" class="oculto">Desde el inicio</button></div></label>
+    <label>Tasa libre de riesgo (USD, anual %)<input type="number" id="in-rf" value="4.0" step="0.1" min="0" max="20"></label>
+    <label>Perfil del cliente<select id="in-perfil"><option>Conservador</option><option selected>Moderado</option><option>Agresivo</option></select></label>
+    <button class="btn sec" onclick="window.print()">Imprimir / PDF</button>
+  </div>
+</section>
+
+<nav class="vistas no-print" id="vistas"><button data-v="analisis" class="on">Análisis<small>para la reunión con el cliente</small></button><button data-v="adecuacion">Adecuación<small>herramientas de análisis de riesgo</small></button></nav>
+<div id="vacio" class="vacio card" style="margin-top:22px">Cargá la <b>posición consolidada</b> en PDF. Con los precios históricos disponibles se arma el tablero completo.</div>
+
+<div id="tablero" class="oculto">
+<section><div class="alertas" id="alertas"></div></section>
+
+<div data-vista="analisis">
+<div id="analisis-vacio" class="vacio card oculto">Para el análisis del período cargá también los <b>Excel de movimientos</b> del cliente: con eso se reconstruye el rendimiento real, los aportes y el resultado por activo.</div>
+<section id="sec-real" class="oculto">
+  <h2>Desempeño real de la cuenta desde el inicio <span class="tag" id="tag-real"></span></h2>
+  <div id="alertas-real" class="alertas" style="margin-bottom:10px"></div>
+  <div class="kpis" id="kpis-real"></div>
+  <div class="grid g2" style="margin-top:14px">
+    <div class="card"><h3>Rendimiento real vs benchmarks</h3><div class="sub">TWR de la cartera total (renta variable + renta fija + efectivo) en dólares MEP · base 100</div><div class="chart-box"><canvas id="ch-real"></canvas></div></div>
+    <div class="card"><h3>Valor de la cartera y aportes</h3><div class="sub" id="sub-real"></div><div class="chart-box"><canvas id="ch-valor"></canvas></div></div>
+  </div>
+  <div class="grid g2" style="margin-top:14px">
+    <div class="card"><h3>Caídas desde máximos (drawdown)</h3><div class="sub" id="sub-dd-real"></div><div class="chart-box"><canvas id="ch-dd-real"></canvas></div></div>
+    <div class="card"><h3>Rendimiento por año</h3><div class="sub">TWR de la cartera vs S&amp;P 500 en cada año calendario</div><div class="chart-box"><canvas id="ch-anios"></canvas></div></div>
+  </div>
+  <div class="card" style="margin-top:14px" id="card-perfil-real"><h3>Riesgo asumido vs perfil</h3><div class="sub" id="sub-perfil-real"></div><div class="tabla-scroll"><table class="semaforo" id="tabla-perfil-real"></table></div></div>
+  <div class="card" style="margin-top:14px"><h3>Resultado por activo</h3><div class="sub" id="sub-contrib"></div>
+    <div class="grid g2"><div class="tabla-scroll"><table id="tabla-contrib"></table></div><div class="chart-box alto"><canvas id="ch-contrib"></canvas></div></div>
+    <details class="aprender"><summary>Cómo se calcula</summary><p>Para cada activo: valor actual + lo cobrado (ventas, dividendos, cupones y amortizaciones) − lo pagado (compras, con aranceles) − el valor con que entró si vino transferido, todo en dólares MEP de cada fecha. La suma de todos los activos más "otros" (gastos y movimientos de caja sin especie) da el resultado total de la cuenta. Muestra qué decisiones explicaron el resultado, en dólares.</p></details>
+  </div>
+  <div class="card" style="margin-top:14px">
+    <h3>Comparar decisiones: ¿y si hubiera invertido en otra asignación?</h3>
+    <div class="sub" id="sub-espejo"></div>
+    <div id="avisos-bench" class="alertas" style="margin-bottom:8px"></div>
+    <div class="tabla-scroll"><table id="tabla-espejo"></table></div>
+    <div class="no-print" id="bench-editor" style="display:flex;gap:24px;flex-wrap:wrap;align-items:flex-start;margin-top:12px;padding:12px;background:#f6f7fb;border-radius:8px">
+      <div><div style="font-size:12px;font-weight:600;color:var(--navy);margin-bottom:6px">Agregar un modelo</div><select id="bench-presets"></select></div>
+      <div><div style="font-size:12px;font-weight:600;color:var(--navy);margin-bottom:6px">Armar un benchmark propio (hasta 3 activos, suman 100%)</div><div id="bench-filas"></div>
+        <button class="btn" id="bench-agregar">Agregar a la comparación</button> <button class="btn sec" id="bench-reset">Volver a los de siempre</button><div id="bench-msg" style="font-size:12px;color:#d03b3b;margin-top:6px"></div></div>
+    </div>
+    <div class="chart-box" style="margin-top:14px"><canvas id="ch-espejo"></canvas></div>
+    <details class="aprender"><summary>Cómo se calcula y cómo se lee</summary>
+      <p>Se toman <b>exactamente los mismos flujos</b> del cliente (la transferencia inicial y cada aporte o retiro, en la misma fecha y por el mismo monto en dólares MEP) y se simula que cada uno se invertía en la asignación elegida ese mismo día, con dividendos y cupones reinvertidos y rebalanceo diario a los porcentajes objetivo. Los bonos del Tesoro se representan con ETFs (IEF = 7-10 años, SHY = 1-3 años, TLT = 20+ años, BIL = letras, AGG = bonos agregado de EE.UU.). En la literatura se lo llama <i>Public Market Equivalent</i> (Kaplan &amp; Schoar).</p>
+      <p>Como los flujos son idénticos, la diferencia de valor final mide <b>el resultado de las decisiones de inversión</b> (qué comprar, cuánto en renta fija, cuándo rotar), sin que influya cuánto ni cuándo aportó el cliente. La diferencia de XIRR es la misma comparación expresada en tasa anual.</p>
+      <p>La comparación más justa es contra una asignación de <b>riesgo parecido</b>: mirá la volatilidad y el drawdown de cada alternativa junto con el resultado. Quedar por debajo del 100% S&amp;P en un mercado alcista puede ser el costo esperado de una cartera más defensiva, no una mala decisión. Los benchmarks que armes se guardan en este navegador. Simplificación: la alternativa compra el índice a su precio en dólares, sin considerar la diferencia entre CCL y MEP de los CEDEARs.</p>
+    </details>
+  </div>
+  <details class="aprender"><summary>TWR vs XIRR: por qué dan distinto</summary>
+    <p><b>TWR</b> (time-weighted return) encadena los rendimientos diarios neutralizando los aportes: mide qué tan bien rindió la cartera en sí, independientemente de cuándo entró la plata. Es lo comparable contra el S&amp;P 500 y lo que corresponde para evaluar la gestión.</p>
+    <p><b>XIRR</b> (o MWRR) es la tasa interna de retorno de los flujos reales del cliente: pondera más los períodos en que había más plata invertida. Si el cliente aportó fuerte justo antes de una caída, el XIRR da peor que el TWR aunque la cartera haya sido la misma. Esa diferencia mide el efecto del <i>timing</i> de los aportes, no la calidad de la cartera.</p>
+    <p>El TWR se muestra <b>acumulado</b> y no anualizado: anualizar 8 meses exagera cualquier resultado. Volatilidad, drawdown y beta con menos de un año de datos son orientativos.</p>
+  </details>
+  <details class="aprender"><summary>Cómo se reconstruye (metodología)</summary>
+    <p>Con los movimientos se arma día por día la tenencia de <b>todos</b> los instrumentos y el efectivo en pesos y en dólares, y se valúa en <b>dólares MEP</b>, igual que la evolución de Balanz. Los <b>flujos externos</b> son solo los aportes y retiros (recibos de cobro / órdenes de pago) y las transferencias de títulos. Compras, ventas, dividendos, cupones y gastos son movimientos internos que forman parte del rendimiento.</p>
+    <p><b>CEDEARs y acciones:</b> precio del subyacente / ratio × CCL de mercado × premio del CEDEAR. El premio se calibra con los precios reales de cada operación y del PDF. <b>Bonos, ONs y letras</b> (sin precio diario gratuito): se interpolan entre los precios observados en las operaciones y en el PDF, en dólares si son hard dollar o en pesos si son en pesos. <b>MEP y CCL:</b> argentinadatos.com. El día del resumen se usa el MEP del PDF, que es el que usa Balanz.</p>
+    <p>Solo se ve la historia en Balanz: lo anterior a la transferencia de títulos no está en los movimientos.</p>
+    <div class="tabla-scroll"><table id="tabla-ratios" style="max-width:420px"></table></div>
+  </details>
+</section>
+
+</div>
+<div data-vista="adecuacion" class="oculto">
+<section>
+  <h2>Riesgo de la composición actual · backtest <span class="tag" id="tag-ventana"></span></h2>
+  <div class="kpis" id="kpis"></div>
+  <details class="aprender"><summary>Cómo leer este resumen</summary>
+    <p>Las métricas surgen de un <b>backtest</b>: se toman los <b>pesos de hoy</b> de la renta variable y se simula cómo se habría comportado esa composición durante el período elegido, rebalanceando a diario a esos mismos pesos. Responde "¿cómo se comporta esta cartera?", no "¿cuánto ganó el cliente?" (eso depende de cuándo aportó y es lo que mide el XIRR).</p>
+    <p>Todo se mide en <b>dólares</b>, sobre el precio del activo subyacente ajustado por dividendos y splits. Así el tipo de cambio CCL, que afecta igual a todos los CEDEARs, no distorsiona las métricas. Benchmark: S&amp;P 500 (SPY, con dividendos). Tocá la <b>i</b> de cada tarjeta para ver la definición y la fórmula.</p>
+  </details>
+</section>
+
+<section>
+  <h2>Adecuación al perfil</h2>
+  <div class="card">
+    <div id="veredicto"></div>
+    <div class="tabla-scroll"><table class="semaforo" id="tabla-adec"></table></div>
+    <details class="aprender no-print"><summary>Editar los límites del perfil</summary>
+      <p>Estos son límites <b>propuestos</b> para la porción de renta variable. Ajustalos a tu criterio y al test del inversor. Se guardan en este navegador.</p>
+      <div class="tabla-scroll"><table class="limites" id="tabla-limites"></table></div>
+      <p><button class="btn sec" id="btn-reset-lim">Volver a los valores por defecto</button></p>
+    </details>
+    <details class="aprender"><summary>Por qué estos indicadores</summary>
+      <p>Un perfil de riesgo se traduce en <b>límites medibles</b>: cuánto puede pesar la renta variable en la cartera total, cuánta volatilidad y caída máxima (drawdown) tolera el cliente, cuánta sensibilidad al mercado (beta) y cuánta concentración en un solo activo o sector. Verde: dentro del límite con margen. Amarillo: arriba del 90% del límite. Rojo: excede el límite.</p>
+      <p>Los ETFs (SPY, QQQ, XLU…) no cuentan para el límite por activo individual, porque ya están diversificados. Los ETFs sectoriales sí suman a su sector.</p>
+    </details>
+  </div>
+</section>
+
+<section>
+  <h2>Composición actual hacia atrás (backtest)</h2>
+  <div class="grid g2">
+    <div class="card"><h3>Evolución vs benchmarks</h3><div class="sub">USD 100 en la composición de hoy, al inicio del período · con dividendos · no es el rendimiento real del cliente</div><div class="chart-box"><canvas id="ch-evol"></canvas></div></div>
+    <div class="card"><h3>Rentabilidad por período</h3><div class="sub">Cartera actual vs S&amp;P 500 · 3 y 5 años, anualizado</div><div class="chart-box"><canvas id="ch-periodos"></canvas></div></div>
+  </div>
+  <div class="grid g2" style="margin-top:14px">
+    <div class="card"><h3>Drawdown</h3><div class="sub" id="sub-dd"></div><div class="chart-box"><canvas id="ch-dd"></canvas></div>
+      <details class="aprender"><summary>Qué es el drawdown</summary><p>Es cuánto está la cartera por debajo de su máximo anterior en cada momento (el gráfico "bajo el agua"). El <b>máximo drawdown</b> es la peor caída de pico a piso, y las <b>ruedas bajo el agua</b> son el período más largo sin recuperar un máximo. Es la métrica que más "siente" el cliente.</p></details></div>
+    <div class="card"><h3>Beta móvil (6 meses)</h3><div class="sub">Sensibilidad al S&amp;P 500 en ventanas de 126 ruedas</div><div class="chart-box"><canvas id="ch-beta"></canvas></div>
+      <details class="aprender"><summary>Qué es la beta móvil</summary><p>La beta del resumen es un promedio de todo el período. La beta móvil muestra cómo fue cambiando: si sube, la cartera se volvió más sensible al mercado (más agresiva), aunque no hayas tocado los pesos. Por ejemplo, cuando las acciones de mayor beta pasan a pesar más.</p></details></div>
+  </div>
+</section>
+
+<section>
+  <h2>Composición y concentración</h2>
+  <div class="card"><h3>Tenencias de renta variable</h3><div class="sub" id="sub-tenencias"></div><div class="tabla-scroll"><table id="tabla-tenencias"></table></div></div>
+  <div class="grid g2" style="margin-top:14px">
+    <div class="card"><h3>Peso vs aporte al riesgo</h3><div class="sub">Qué parte de la volatilidad total explica cada activo</div><div class="chart-box alto"><canvas id="ch-riesgo"></canvas></div>
+      <details class="aprender"><summary>Cómo se calcula el aporte al riesgo</summary><p>Aporte de i = <code>wᵢ · (Σw)ᵢ / (w'Σw)</code>, donde Σ es la matriz de covarianzas de los retornos diarios. Los aportes suman 100%. Si un activo aporta más riesgo que su peso, es volátil y/o está muy correlacionado con el resto. Si aporta menos, está diversificando. Es la herramienta más directa para decidir qué recortar cuando la cartera se pasa de volatilidad.</p></details></div>
+    <div class="card"><h3>Exposición por sector</h3><div class="sub">Clasificación propia IGZ · los ETFs amplios aparecen aparte</div><div class="chart-box alto"><canvas id="ch-sectores"></canvas></div></div>
+  </div>
+  <div class="card" style="margin-top:14px" id="card-look"><h3>Exposición real abriendo los ETFs (look-through)</h3><div class="sub">Tenencia directa + la que llega a través de SPY/QQQ · pesos de los ETFs aproximados, verificar en invesco.com / ssga.com</div><div class="tabla-scroll"><table id="tabla-look"></table></div>
+    <details class="aprender"><summary>Por qué mirar adentro de los ETFs</summary><p>Un ETF como QQQ no es un activo independiente de las Big Tech que el cliente ya tiene: buena parte de QQQ son justamente NVDA, MSFT, AAPL, AMZN, GOOGL y META. Sumando la tenencia directa y la que llega por el ETF se ve la concentración <b>real</b> en cada empresa, que casi siempre es mayor a la que muestra el resumen del broker.</p></details></div>
+</section>
+
+<section>
+  <h2>Riesgo y retorno por activo</h2>
+  <div class="card"><h3>Riesgo vs retorno</h3><div class="sub">Volatilidad anualizada vs retorno medio anualizado · tamaño = peso en cartera · la línea punteada es la iso-Sharpe del S&amp;P 500</div><div class="chart-box alto"><canvas id="ch-scatter"></canvas></div>
+    <details class="aprender"><summary>Cómo leer el gráfico y la línea iso-Sharpe</summary>
+      <p>Cada punto es un activo: cuanto más arriba y a la izquierda, mejor (más retorno por menos riesgo). La línea punteada une todos los puntos que tienen el <b>mismo Sharpe que el S&amp;P 500</b>: arranca en la tasa libre de riesgo con volatilidad cero y su pendiente es justamente ese Sharpe. Arriba de la línea, el activo paga más retorno por unidad de riesgo que el índice. Abajo, toma riesgo que no se le está pagando.</p>
+      <p>El eje vertical usa el <b>retorno medio aritmético</b> anualizado, no el CAGR, porque el Sharpe se define así y solo de esa forma la línea es exacta. La diferencia entre los dos es el "arrastre por volatilidad": <code>CAGR ≈ media − σ²/2</code>. Por eso un activo muy volátil puede tener buena media y un CAGR bastante menor.</p>
+      <p>Fijate dónde queda <b>Mi cartera</b>: con menos volatilidad que casi todos sus componentes. Ese es el efecto diversificación.</p>
+    </details></div>
+</section>
+
+<section>
+  <h2>Correlaciones</h2>
+  <div class="card">
+    <div style="display:flex;justify-content:space-between;align-items:start;flex-wrap:wrap;gap:10px">
+      <div><h3>Matriz de correlación de retornos diarios</h3><div class="sub" id="sub-corr"></div></div>
+      <div class="no-print" style="display:flex;gap:10px;flex-wrap:wrap">
+        <div class="seg" id="seg-corr"><button data-m="normal" class="on">Todo el período</button><button data-m="crisis">Días de caída fuerte</button></div>
+        <div class="seg" id="seg-orden"><button data-o="cluster" class="on">Agrupado</button><button data-o="alfa">Alfabético</button></div>
+      </div>
+    </div>
+    <div class="kpis" id="kpis-corr" style="margin:10px 0 14px"></div>
+    <div class="heat-wrap"><table class="heat" id="heat"></table></div>
+    <div class="leyenda-heat"><span>−1</span><div class="barra"></div><span>+1</span><span style="margin-left:10px">azul: se mueven en sentido contrario · gris: sin relación · rojo: se mueven juntos</span></div>
+    <details class="aprender"><summary>Qué mirar en la matriz</summary>
+      <p><b>Correlación</b> = cuánto se mueven juntos dos activos, de −1 (espejo) a +1 (idénticos). Pares muy rojos son <b>apuestas duplicadas</b>: tener los dos no diversifica. Los activos con correlación cercana a 0 contra el resto son los que bajan la volatilidad total.</p>
+      <p><b>Agrupado</b> ordena los activos con clustering jerárquico (enlace promedio, distancia 1−ρ) para que los bloques de riesgo aparezcan juntos como cuadrados rojos.</p>
+      <p><b>Días de caída fuerte</b> recalcula todo usando solo el 10% de peores días del S&amp;P 500. En las crisis las correlaciones suben: "cuando todo cae, todo cae junto". Esa matriz muestra cuánta diversificación queda cuando de verdad se la necesita.</p>
+    </details>
+  </div>
+  <div class="card" style="margin-top:14px">
+    <h3>Diversificación: niveles de referencia</h3>
+    <div class="sub" id="sub-refs"></div>
+    <div class="tabla-scroll"><table class="semaforo" id="tabla-refs"></table></div>
+    <details class="aprender"><summary>¿Existe un nivel "óptimo"?</summary>
+      <p>No hay un único número óptimo de correlación o diversificación. En el modelo de <b>Markowitz</b> la cartera óptima depende de los retornos esperados que uno asuma, y es muy sensible a ellos. Por eso en la práctica se usan carteras que no necesitan pronosticar retornos: la de <b>mínima varianza</b>, la de <b>máxima diversificación</b> (Choueifaty) y la de <b>paridad de riesgo</b> (cada activo aporta lo mismo al riesgo). Los umbrales de esta tabla son reglas prácticas para saber si la cartera aprovecha bien la diversificación.</p>
+      <p>Cómo leerla en conjunto: una cartera bien diversificada tiene correlación promedio baja, un ratio de diversificación alto y un número de apuestas de riesgo parecido al número efectivo de activos. Si las apuestas de riesgo son muchas menos que los activos, tenés muchos papeles pero pocas fuentes de riesgo reales.</p>
+    </details>
+  </div>
+</section>
+
+<section id="sec-mov" class="oculto">
+  <h2>Movimientos y conciliación</h2>
+  <div class="grid g3">
+    <div class="card"><h3>Conciliación de tenencias</h3><div class="sub">Cantidades reconstruidas de los movimientos vs posición del PDF</div><div id="conc"></div></div>
+    <div class="card"><h3>Aportes del cliente</h3><div class="sub" id="sub-aportes"></div><div class="tabla-scroll"><table id="tabla-aportes"></table></div></div>
+    <div class="card"><h3>Dividendos cobrados (USD)</h3><div class="sub">Netos, por activo, en el período de los movimientos</div><div class="tabla-scroll"><table id="tabla-div"></table></div></div>
+  </div>
+</section>
+
+<section>
+  <h2>Metodología</h2>
+  <div class="card" style="font-size:12.5px;color:var(--ink-2)">
+    <p><b>Precios:</b> cierre ajustado de Yahoo Finance (dividendos reinvertidos + splits) del subyacente en USD. Las acciones argentinas se miden por su ADR. Fuente: <code>data/precios.json</code> del repo igz-indices, actualizado por GitHub Actions cada día hábil.</p>
+    <p><b>Pesos:</b> valor actual en pesos de cada especie de renta variable de la posición consolidada, sobre el total de renta variable. Las especies sin precio histórico se excluyen y el resto se renormaliza (se avisa arriba).</p>
+    <p><b>Backtest:</b> pesos constantes con rebalanceo diario. Si un activo no tenía historia en parte del período (salida a bolsa o escisión reciente), esos días su peso se reparte entre los demás y se marca como <span class="pill corta">historia corta</span>.</p>
+    <p><b>Fórmulas</b> (r = retorno diario, 252 ruedas por año, rf = tasa libre de riesgo): CAGR = (Vf/V0)^(1/años) − 1 · Volatilidad = desvío(r)·√252 · Sharpe = (media(r)·252 − rf)/vol · Sortino = (media(r)·252 − rf)/(√media(min(r − rf/252, 0)²)·√252) · Beta = cov(rp, rm)/var(rm) · Alpha de Jensen = media anual − [rf + β·(media anual del mercado − rf)] · Captura alcista/bajista: promedio geométrico mensual de la cartera sobre el del S&amp;P en meses de suba/baja.</p>
+    <p>Rendimientos pasados no garantizan rendimientos futuros. Este análisis es una herramienta de evaluación de riesgo y no constituye una recomendación de inversión.</p>
+  </div>
+</section>
+</div>
+</div>
+
+<footer>IGZ Inversiones · Ignacio Gómez · Asesor Financiero Idóneo CNV · 221-4773484 <span id="ft-px"></span></footer>
+</main>
+
+<script>
+// ===== Clasificación propia IGZ y ETFs =====
+const SECTORES={
+ 'Tecnología & Software':'AAPL MSFT ORCL CRM ADBE PLTR SHOP IBM CSCO SNOW NOW PANW CRWD NET UBER XLK',
+ 'Semiconductores':'NVDA AMD INTC AVGO TSM ASML MU QCOM SMH',
+ 'Comunicación & Internet':'GOOGL META NFLX SPOT DIS T VZ XLC',
+ 'Consumo discrecional':'AMZN TSLA NKE SBUX HD TGT MCD XLY',
+ 'Consumo defensivo':'KO PEP WMT COST PG MO PM XLP',
+ 'Financieras & Pagos':'BRKB JPM BAC C GS MS WFC V MA PYPL AXP BLK HOOD XLF',
+ 'Salud':'JNJ PFE MRK ABBV LLY UNH NVO ABT XLV',
+ 'Energía':'XOM CVX OXY SLB VIST PBR XLE',
+ 'Oro, metales & minería':'B NEM FCX RIO BHP VALE GLD SLV XLB URA',
+ 'Industriales & Defensa':'LMT RTX BA CAT DE GE MMM HON UPS XLI',
+ 'Utilities & energía eléctrica':'XLU VST CEG GEV',
+ 'Real estate':'XLRE',
+ 'Emergentes & LatAm':'MELI NU PAGS STNE GLOB DESP BABA JD PDD EEM EWZ',
+ 'Argentina':'YPFD GGAL BMA PAMP TGSU2 CEPU LOMA CRES TECO2 IRSA EDN SUPV BBAR',
+ 'Cripto':'IBIT ETHA COIN',
+ 'ETF de mercado amplio':'SPY QQQ DIA IWM ARKK'
+};
+const SECTOR_DE={};for(const [s,l] of Object.entries(SECTORES))for(const t of l.split(' '))SECTOR_DE[t]=s;
+const ETFS=new Set('SPY QQQ DIA IWM ARKK EEM EWZ GLD SLV IBIT ETHA XLE XLF XLK XLU XLV XLI XLP XLY XLC XLB XLRE SMH URA'.split(' '));
+// Look-through: principales tenencias APROXIMADAS (referencia 2026). Verificar en invesco.com / ssga.com antes de usar con clientes.
+const LOOK={
+ QQQ:{NVDA:.09,MSFT:.08,AAPL:.08,AMZN:.055,GOOGL:.055,AVGO:.05,META:.035,TSLA:.03,NFLX:.025,COST:.025},
+ SPY:{NVDA:.075,MSFT:.065,AAPL:.065,AMZN:.04,GOOGL:.04,META:.03,AVGO:.028,TSLA:.02,BRKB:.016,JPM:.015}
+};
+// Perfiles: límites propuestos para la porción de renta variable (editables en la herramienta)
+const PERFILES_DEF={
+ Conservador:{rvMax:.20,volMax:.15,ddMax:.15,betaMax:.90,posMax:.10,secMax:.25},
+ Moderado:{rvMax:.50,volMax:.22,ddMax:.25,betaMax:1.10,posMax:.15,secMax:.35},
+ Agresivo:{rvMax:1.00,volMax:.32,ddMax:.40,betaMax:1.50,posMax:.25,secMax:.50}
+};
+
+// ===== Lectores Balanz =====
+const RV_SECCION = /cedear|acci[oó]n|acciones|equity|renta variable/i;
+function numAR(s){ // "1.676,73" -> 1676.73 ; "$ 414.450" -> 414450 ; "USD 97,41"
+  if(s==null) return NaN; s=String(s).replace(/[^\d,.\-]/g,'');
+  if(s.includes(',')) s=s.replace(/\./g,'').replace(',','.');
+  else if((s.match(/\./g)||[]).length>1 || /\.\d{3}$/.test(s)) s=s.replace(/\./g,'');
+  return parseFloat(s);
+}
+function esMonto(s){return /^(\$|USD|U\$S|US\$)\s*-?[\d.,]+$/i.test(String(s).trim());}
+const montoUSD=s=>/^u/i.test(String(s).trim()); // u$s, USD, US$: el resumen puede venir valuado en dólares
+// lines: array de arrays de strings (una línea del PDF = items ordenados por x)
+function parsePosicionLines(lines){
+  const out={cuenta:'',comitente:'',fecha:'',total:NaN,mep:NaN,cable:NaN,cajaARS:0,cajaUSD:0,cajaCable:0,secciones:[]};
+  let sec=null;
+  for(const it of lines){
+    const j=it.join(' ');
+    let m;
+    if(it[0]==='Cuenta'&&!out.cuenta) out.cuenta=it[1]||'';
+    if(it[0]==='N° Comitente') out.comitente=it[1]||'';
+    if((m=j.match(/Fecha resumen\s+(\d{2}\/\d{2}\/\d{4})/))) out.fecha=m[1];
+    if(it[0]==='Total'&&it.length===2&&esMonto(it[1])&&isNaN(out.total)){ out.total=numAR(it[1]); out.totalUSD=montoUSD(it[1]); }
+    if((m=j.match(/MEP\s*\$\s*([\d.,]+)/))) out.mep=numAR(m[1]);
+    if((m=j.match(/US Dollar\s*\$\s*([\d.,]+)/))) out.cable=numAR(m[1]);
+    for(let k=0;k<it.length-1;k++){ if(it[k]==='Pesos'&&/^\$/.test(it[k+1])) out.cajaARS=numAR(it[k+1]); if(it[k]==='Dólares'&&/^USD/.test(it[k+1])) out.cajaUSD=numAR(it[k+1]); if(/^US Dollar \(Cable\)$/.test(it[k])&&/^USD/.test(it[k+1])) out.cajaCable=numAR(it[k+1]); }
+    if(it.length===1 && /^[A-Za-zÁÉÍÓÚáéíóúñ .()]+$/.test(it[0]) && it[0].length<40){ sec={nombre:it[0].trim(),filas:[]}; continue; }
+    if(sec && it.length>=5 && esMonto(it[it.length-1]) && esMonto(it[it.length-2]) && /^[A-Z0-9.]{1,10}$/.test(it[0])){
+      const n=it.length, val=it[n-1], pr=it[n-2];
+      const usd=montoUSD(val);
+      // cantidad: el primer número después de la descripción
+      const qtyStr=it[n-4]; 
+      sec.filas.push({ticker:it[0],desc:it.slice(1,n-4).join(' '),cantidad:numAR(qtyStr),precio:numAR(pr),valor:numAR(val),moneda:usd?'USD':'ARS'});
+      if(!out.secciones.includes(sec)) out.secciones.push(sec);
+    }
+  }
+  for(const s of out.secciones){ s.rv=RV_SECCION.test(s.nombre); for(const f of s.filas){ f.valorARS = f.moneda==='USD' ? f.valor*(out.mep||0) : f.valor; const pu = (f.moneda==='USD' && f.cantidad>0 && f.valor>0 && 0.5/f.valor < 0.005/f.precio) ? f.valor/f.cantidad : f.precio; // en USD el precio viene a centavos: si el valor es más preciso, se usa valor/cantidad
+      f.precioARS = f.moneda==='USD' ? pu*(out.mep||0) : f.precio; } }
+  if(out.totalUSD){ out.totalMonedaOriginal='USD'; out.total=out.total*(out.mep||0); } // se trabaja todo en pesos
+  return out;
+}
+async function pdfToLines(pdfjs, data){
+  const doc=await pdfjs.getDocument({data}).promise; const lines=[];
+  for(let p=1;p<=doc.numPages;p++){
+    const pg=await doc.getPage(p); const tc=await pg.getTextContent(); const rows={};
+    for(const it of tc.items){ if(!it.str||!it.str.trim()) continue; const y=Math.round(it.transform[5]); (rows[y]=rows[y]||[]).push([it.transform[4],it.str.trim()]); }
+    for(const y of Object.keys(rows).map(Number).sort((a,b)=>b-a)) lines.push(rows[y].sort((a,b)=>a[0]-b[0]).map(r=>r[1]));
+  }
+  return lines;
+}
+// Movimientos: filas {Concertacion,Tipo,Descripcion,Ticker,Cantidad,Precio,Liquidacion,Moneda,Importe}
+const LADO_FONDO=/^(suscripci[oó]n desde|rescate a)/i;           // fila del lado cuotapartista (trae las cuotapartes)
+const esUSD=m=>/d[oó]lar|dollar|usd|cable/i.test(m||'');
+function deltaCantidad(r){ // cuánto cambia la tenencia de la especie con esta fila
+  if(!r.ticker) return 0;
+  if(r.tipo==='Boleto') return r.precio>0 ? r.cantidad : 0;          // la fila con precio −1 es la de aranceles en pesos de un boleto en USD: repite la cantidad
+  if(r.tipo.startsWith('Transferencia')) return r.cantidad;
+  if(r.tipo.startsWith('Cup')&&r.cantidad<0) return r.cantidad;          // amortización: baja el valor nominal
+  if(r.tipo==='Dividendo'&&r.cantidad!==0) return r.cantidad;            // dividendo en acciones (+) o reducción de capital / vencimiento de cupones (−)
+  if(/liquidaci[oó]n fondo/i.test(r.tipo)&&LADO_FONDO.test(r.desc)) return r.cantidad;
+  return 0;
+}
+function mueveCaja(r){ return !( /liquidaci[oó]n fondo/i.test(r.tipo) && LADO_FONDO.test(r.desc) ); }
+function unirMovimientos(listas){ // varios exports: se descartan filas repetidas entre archivos
+  const clave=r=>JSON.stringify([r.Concertacion,r.Tipo,r.Descripcion,r.Ticker,r.Cantidad,r.Precio,r.Moneda,r.Importe]);
+  const max={},porClave={};
+  for(const l of listas){const c={};for(const r of l){const k=clave(r);c[k]=(c[k]||0)+1;porClave[k]=r;}for(const k in c)max[k]=Math.max(max[k]||0,c[k]);}
+  const out=[];for(const k in max)for(let i=0;i<max[k];i++)out.push(porClave[k]);return out;
+}
+function fechaMov(v){ if(typeof v==='number'){const d=new Date(Math.round((v-25569)*864e5));return d.toISOString().slice(0,10);} if(v instanceof Date){const z=n=>String(n).padStart(2,'0');return v.getFullYear()+'-'+z(v.getMonth()+1)+'-'+z(v.getDate());} const s=String(v||'');const m=s.match(/^(\d{2})\/(\d{2})\/(\d{4})/);return m?`${m[3]}-${m[2]}-${m[1]}`:s.slice(0,10);}
+function parseMovimientos(rows,tamanos){
+  const norm=rows.map(r=>({fecha:fechaMov(r.Concertacion),tipo:String(r.Tipo||'').trim(),desc:String(r.Descripcion||'').trim(),ticker:String(r.Ticker||'').trim().toUpperCase(),cantidad:+r.Cantidad||0,precio:+r.Precio||0,moneda:String(r.Moneda||'').trim(),importe:+r.Importe||0}));
+  const qty={}, primera={}, aportes=[], retiros=[], div={}, transf=[];
+  for(const r of norm){
+    const dq=deltaCantidad(r); if(dq){ qty[r.ticker]=(qty[r.ticker]||0)+dq; if(!primera[r.ticker]||r.fecha<primera[r.ticker]) primera[r.ticker]=r.fecha; }
+    if(r.tipo.startsWith('Transferencia')&&r.ticker) transf.push(r);
+    if(r.tipo==='Tesorería'||/recibo de cobro|orden de pago/i.test(r.desc)){ if(r.importe>0) aportes.push(r); else if(r.importe<0) retiros.push(r); }
+    if(r.tipo==='Dividendo'&&r.ticker&&esUSD(r.moneda)) div[r.ticker]=(div[r.ticker]||0)+r.importe;
+  }
+  const fechas=norm.map(r=>r.fecha).filter(Boolean).sort();
+  // Balanz exporta como máximo 1.000 filas (las más recientes): está recortado si el archivo que llega más atrás tiene 1.000 justas
+  const meta=(tamanos||[rows.length]).map(t=>typeof t==='number'?{n:t,desde:fechas[0]}:t);
+  const masViejo=meta.reduce((a,b)=>(b.desde<a.desde?b:a),meta[0]);
+  const truncado=masViejo.n>=1000&&masViejo.n%1000===0;
+  // huecos largos sin ningún movimiento: suelen ser tramos que faltan en los exports
+  const uf=[...new Set(fechas)];const huecos=[];for(let i=1;i<uf.length;i++){const d=(new Date(uf[i])-new Date(uf[i-1]))/864e5;if(d>120)huecos.push([uf[i-1],uf[i],Math.round(d)]);}
+  return {filas:norm,qty,primera,aportes,retiros,div,transf,desde:fechas[0],hasta:fechas[fechas.length-1],truncado,huecos};
+}
+if(typeof module!=='undefined') module.exports={numAR,parsePosicionLines,pdfToLines,parseMovimientos,unirMovimientos,deltaCantidad,mueveCaja,esUSD};
+
+// ===== Motor de métricas =====
+const ANUAL=252;
+const mean=a=>a.reduce((s,x)=>s+x,0)/a.length;
+function cov(a,b){const ma=mean(a),mb=mean(b);let s=0;for(let i=0;i<a.length;i++)s+=(a[i]-ma)*(b[i]-mb);return s/(a.length-1);}
+const std=a=>Math.sqrt(cov(a,a));
+function ymd(s){const [y,m,d]=s.split('-').map(Number);return Date.UTC(y,m-1,d);}
+
+// Rendimientos diarios alineados; null si falta algún extremo
+function retornos(p){const r=new Array(p.length).fill(null);for(let t=1;t<p.length;t++){if(p[t]!=null&&p[t-1]!=null&&p[t-1]>0)r[t]=p[t]/p[t-1]-1;}return r;}
+
+// Backtest de pesos constantes (rebalanceo diario). Si un activo no tiene dato ese día,
+// se reparte su peso entre los que sí tienen (se informa como "historia corta").
+function backtest(R,w,idx){ // R: {tk:[r]}, w:{tk:peso}, idx: índices de fechas de la ventana
+  const tks=Object.keys(w), out=[];
+  for(const t of idx){let s=0,ws=0;for(const k of tks){const r=R[k][t];if(r!=null){s+=w[k]*r;ws+=w[k];}}out.push(ws>0?s/ws:0);}
+  return out;
+}
+function indice(r){const v=[100];for(const x of r)v.push(v[v.length-1]*(1+x));return v;}
+function drawdown(v){let pk=-Infinity;return v.map(x=>{pk=Math.max(pk,x);return x/pk-1;});}
+function maxBajoAgua(dd){let run=0,best=0;for(const d of dd){run=d<-1e-9?run+1:0;best=Math.max(best,run);}return best;}
+function cagr(v,d0,d1){const anios=(ymd(d1)-ymd(d0))/(365.25*864e5);return Math.pow(v[v.length-1]/v[0],1/anios)-1;}
+function mensuales(r,fechas){ // fechas[i] corresponde a r[i]
+  const m={};r.forEach((x,i)=>{const k=fechas[i].slice(0,7);m[k]=(m[k]||1)*(1+x);});return Object.keys(m).sort().map(k=>({mes:k,r:m[k]-1}));
+}
+function captura(rp,rm,arriba){ // geométrica sobre meses, estilo Morningstar
+  let gp=1,gm=1,n=0;for(let i=0;i<rm.length;i++){if(arriba?rm[i]>0:rm[i]<0){gp*=1+rp[i];gm*=1+rm[i];n++;}}
+  if(!n)return NaN;return (Math.pow(gp,1/n)-1)/(Math.pow(gm,1/n)-1);
+}
+function metricas(rp,rm,fechas,rf,fechaBase){ // rp, rm alineados; fechas[i] = fecha de rp[i]; fechaBase = día previo al 1er retorno
+  const rfd=rf/ANUAL, vp=indice(rp), vm=indice(rm);
+  const d0=fechaBase||fechas[0], d1=fechas[fechas.length-1];
+  // la serie de valores arranca el día anterior al primer retorno: usamos fechas del 1er retorno
+  const mediaA=mean(rp)*ANUAL, mediaMA=mean(rm)*ANUAL, vol=std(rp)*Math.sqrt(ANUAL);
+  const dd=drawdown(vp), down=Math.sqrt(mean(rp.map(x=>Math.min(x-rfd,0)**2)))*Math.sqrt(ANUAL);
+  const beta=cov(rp,rm)/cov(rm,rm);
+  const mp=mensuales(rp,fechas), mm=mensuales(rm,fechas);
+  const c=cagr(vp,d0,d1), cm=cagr(vm,d0,d1);
+  return {cagr:c,cagrM:cm,alphaSimple:c-cm,mediaA,mediaMA,vol,volM:std(rm)*Math.sqrt(ANUAL),
+    sharpe:(mediaA-rf)/vol, sharpeM:(mediaMA-rf)/(std(rm)*Math.sqrt(ANUAL)),
+    sortino:(mediaA-rf)/down, maxDD:Math.min(...dd), maxDDM:Math.min(...drawdown(vm)), bajoAgua:maxBajoAgua(dd),
+    beta, jensen:mediaA-(rf+beta*(mediaMA-rf)),
+    capUp:captura(mp.map(x=>x.r),mm.map(x=>x.r),true), capDown:captura(mp.map(x=>x.r),mm.map(x=>x.r),false),
+    vp,vm,dd,ddM:drawdown(vm)};
+}
+// covarianza / correlación por pares (usa días con dato en ambos)
+function parCov(a,b){const x=[],y=[];for(let i=0;i<a.length;i++)if(a[i]!=null&&b[i]!=null){x.push(a[i]);y.push(b[i]);}return x.length>20?{c:cov(x,y),r:cov(x,y)/(std(x)*std(y)),n:x.length}:{c:0,r:NaN,n:x.length};}
+function matrices(Rw,tks){ // Rw: {tk:[r en ventana]}
+  const n=tks.length,C=[],Q=[];for(let i=0;i<n;i++){C.push([]);Q.push([]);for(let j=0;j<n;j++){const p=parCov(Rw[tks[i]],Rw[tks[j]]);C[i][j]=p.c;Q[i][j]=i===j?1:p.r;}}return {cov:C,corr:Q};
+}
+function contribRiesgo(w,C){const n=w.length,Cw=w.map((_,i)=>w.reduce((s,wj,j)=>s+C[i][j]*wj,0));const v=w.reduce((s,wi,i)=>s+wi*Cw[i],0);return {rc:w.map((wi,i)=>wi*Cw[i]/v),volP:Math.sqrt(v*ANUAL)};}
+// orden por clustering jerárquico (enlace promedio, distancia 1-ρ)
+function ordenCluster(Q){
+  let cl=Q.map((_,i)=>({m:[i]}));const d=(a,b)=>{let s=0,c=0;for(const i of a.m)for(const j of b.m){const r=Q[i][j];s+=isNaN(r)?1:1-r;c++;}return s/c;};
+  while(cl.length>1){let bi=0,bj=1,bd=Infinity;for(let i=0;i<cl.length;i++)for(let j=i+1;j<cl.length;j++){const x=d(cl[i],cl[j]);if(x<bd){bd=x;bi=i;bj=j;}}
+    const nuevo={m:cl[bi].m.concat(cl[bj].m)};cl=cl.filter((_,k)=>k!==bi&&k!==bj);cl.push(nuevo);}
+  return cl[0].m;
+}
+function betaMovil(rp,rm,ventana){const out=[];for(let t=0;t<rp.length;t++){if(t<ventana-1){out.push(null);continue;}const a=rp.slice(t-ventana+1,t+1),b=rm.slice(t-ventana+1,t+1);out.push(cov(a,b)/cov(b,b));}return out;}
+if(typeof module!=='undefined') module.exports={retornos,backtest,indice,drawdown,metricas,matrices,contribRiesgo,ordenCluster,betaMovil,mensuales,cagr,std,cov,mean};
+// XIRR por bisección: flujos [{fecha:'AAAA-MM-DD', monto}] (aportes negativos, valor final positivo)
+function xirr(cfs){
+  const d0=ymd(cfs[0].fecha),f=x=>cfs.reduce((s,c)=>s+c.monto/Math.pow(1+x,(ymd(c.fecha)-d0)/(365*864e5)),0);
+  let lo=-0.99,hi=10;if(f(lo)*f(hi)>0)return NaN;
+  for(let i=0;i<200;i++){const m=(lo+hi)/2;if(f(m)>0)lo=m;else hi=m;}return (lo+hi)/2;
+}
+if(typeof module!=='undefined') module.exports.xirr=xirr;
+
+// ===== Aplicación =====
+const RAW_PRECIOS='https://raw.githubusercontent.com/IGZ-Inversiones/igz-indices/main/data/precios.json';
+const RAW_DOLARES='https://raw.githubusercontent.com/IGZ-Inversiones/igz-indices/main/data/dolares.json';
+const C_CART='#122052', C_SPY='#8a8984', C_QQQ='#2a78d6', C_RIESGO='#eb6834', C_GREEN='#00bf63';
+const $=id=>document.getElementById(id);
+const S={pos:null,mov:null,px:null,fx:null,anios:3,rf:.04,perfil:'Moderado',corrModo:'normal',orden:'cluster',limites:null,charts:{},calc:null};
+
+function cargarLimites(){try{const x=JSON.parse(localStorage.getItem('igz-limites')||'null');if(x&&x.Moderado)return x;}catch(e){}return JSON.parse(JSON.stringify(PERFILES_DEF));}
+function guardarLimites(){try{localStorage.setItem('igz-limites',JSON.stringify(S.limites));}catch(e){}}
+S.limites=cargarLimites();
+
+const nf=(x,d=1)=>Number(x).toLocaleString('es-AR',{minimumFractionDigits:d,maximumFractionDigits:d});
+const pct=(x,d=1,signo=false)=>(x==null||!isFinite(x))?'—':((signo&&x>0?'+':'')+nf(x*100,d)+'%');
+const ars=x=>'$ '+Math.round(x).toLocaleString('es-AR');
+const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+
+// ---------- carga de archivos ----------
+function setEstado(id,txt,cls){const e=$(id);e.textContent=txt;e.className='estado'+(cls?' '+cls:'');}
+function prepDrop(dropId,inputId,fn,multi){
+  const d=$(dropId),i=$(inputId);
+  i.addEventListener('change',()=>i.files.length&&fn(multi?i.files:i.files[0]));
+  ['dragenter','dragover'].forEach(ev=>d.addEventListener(ev,e=>{e.preventDefault();d.classList.add('over');}));
+  ['dragleave','drop'].forEach(ev=>d.addEventListener(ev,e=>{e.preventDefault();d.classList.remove('over');}));
+  d.addEventListener('drop',e=>{const fl=e.dataTransfer.files;if(fl.length)fn(multi?fl:fl[0]);});
+}
+async function leerPDF(f){
+  try{
+    setEstado('st-pdf','Leyendo…');
+    pdfjsLib.GlobalWorkerOptions.workerSrc='https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js';
+    const lines=await pdfToLines(pdfjsLib,new Uint8Array(await f.arrayBuffer()));
+    const pos=parsePosicionLines(lines);
+    const nRV=pos.secciones.filter(s=>s.rv).reduce((a,s)=>a+s.filas.length,0);
+    if(!pos.secciones.length) throw new Error('no encontré tenencias en el PDF');
+    S.pos=pos;$('drop-pdf').classList.add('ok');
+    setEstado('st-pdf',`${pos.cuenta||'Cuenta'} · ${pos.fecha} · ${nRV} especies de renta variable`,'ok');
+    render();
+  }catch(e){console.error(e);setEstado('st-pdf','No pude leer el PDF: '+e.message,'err');}
+}
+function periodoInicio(){S.anios='inicio';const b=$('seg-periodo').querySelector('[data-a="inicio"]');b.classList.remove('oculto');[...$('seg-periodo').children].forEach(x=>x.classList.toggle('on',x===b));}
+async function leerMov(fs){
+  try{
+    const files=fs.length?[...fs]:[fs];const listas=[];
+    for(const f of files){const wb=XLSX.read(await f.arrayBuffer(),{type:'array'});listas.push(XLSX.utils.sheet_to_json(wb.Sheets[wb.SheetNames[0]],{raw:true}));}
+    const mov=parseMovimientos(unirMovimientos(listas),listas.map(l=>({n:l.length,desde:l.map(r=>fechaMov(r.Concertacion)).sort()[0]})));
+    if(!mov.filas.length) throw new Error('archivo vacío');
+    S.mov=mov;$('drop-mov').classList.add('ok');periodoInicio();
+    setEstado('st-mov',`${files.length>1?files.length+' archivos · ':''}${mov.filas.length} movimientos · ${mov.desde} a ${mov.hasta}${mov.truncado?' · ⚠ export recortado':''}`,mov.truncado?'err':'ok');
+    render();
+  }catch(e){console.error(e);setEstado('st-mov','No pude leer los movimientos: '+e.message,'err');}
+}
+function usarPrecios(px,origen){
+  if(!px||!px.dates||!px.series||!px.series.SPY) throw new Error('el archivo no tiene el formato de precios.json');
+  S.px=px;$('drop-px').classList.add('ok');
+  setEstado('st-px',`${Object.keys(px.series).length} activos · al ${px.dates[px.dates.length-1]} · ${origen}`,'ok');
+  $('ft-px').textContent='· Precios actualizados al '+px.dates[px.dates.length-1];
+  render();
+}
+async function bajarJSON(nombre,remoto){ // primero el mismo sitio (GitHub Pages), después el repo
+  for(const u of ['data/'+nombre,remoto]){try{const r=await fetch(u+(u.includes('?')?'&':'?')+'t='+Date.now(),{cache:'no-cache'});if(r.ok)return await r.json();}catch(e){}}
+  throw new Error('sin conexión con GitHub');
+}
+async function bajarPrecios(){
+  bajarJSON('dolares.json',RAW_DOLARES).then(j=>{S.fx=j;render();}).catch(()=>{});
+  try{usarPrecios(await bajarJSON('precios.json',RAW_PRECIOS),'GitHub');}
+  catch(e){setEstado('st-px','No pude bajarlos de GitHub ('+e.message+'). Subí precios.json acá.','err');render();}
+}
+async function leerPx(f){try{const j=JSON.parse(await f.text());if(j.mep){S.fx=j;setEstado('st-px','MEP/CCL cargados desde archivo','ok');render();}else usarPrecios(j,'archivo');}catch(e){setEstado('st-px','Archivo inválido: '+e.message,'err');}}
+
+// ---------- cálculo ----------
+function calcular(){
+  const pos=S.pos, px=S.px, rf=S.rf;
+  const agg={};
+  for(const s of pos.secciones.filter(s=>s.rv))for(const f of s.filas){const a=agg[f.ticker]||(agg[f.ticker]={ticker:f.ticker,desc:f.desc,valor:0,cantidad:0});a.valor+=f.valorARS;a.cantidad+=f.cantidad;}
+  const filas=Object.values(agg).sort((a,b)=>b.valor-a.valor);
+  const totalRV=filas.reduce((s,f)=>s+f.valor,0);
+  filas.forEach(f=>{f.peso=f.valor/totalRV;f.sector=SECTOR_DE[f.ticker]||'Sin clasificar';f.etf=ETFS.has(f.ticker);});
+  const C={filas,totalRV,total:pos.total,rvShare:totalRV/pos.total,alertas:[]};
+  // sectores y concentración (no requieren precios)
+  const sec={};filas.forEach(f=>{sec[f.sector]=(sec[f.sector]||0)+f.peso;});
+  C.sectores=Object.entries(sec).sort((a,b)=>b[1]-a[1]);
+  const noEtf=filas.filter(f=>!f.etf);C.mayorPos=noEtf.length?noEtf.reduce((a,b)=>a.peso>b.peso?a:b):null;
+  const secSinAmplio=C.sectores.filter(([s])=>s!=='ETF de mercado amplio');C.mayorSec=secSinAmplio[0]||null;
+  // look-through
+  const look={};filas.forEach(f=>{look[f.ticker]=look[f.ticker]||{dir:0,via:0};look[f.ticker].dir+=f.peso;
+    if(LOOK[f.ticker])for(const [k,v] of Object.entries(LOOK[f.ticker])){look[k]=look[k]||{dir:0,via:0};look[k].via+=f.peso*v;}});
+  C.look=Object.entries(look).filter(([k,o])=>!LOOK[k]&&!ETFS.has(k)).map(([k,o])=>({tk:k,dir:o.dir,via:o.via,tot:o.dir+o.via})).sort((a,b)=>b.tot-a.tot);
+  C.hayLook=filas.some(f=>LOOK[f.ticker]);
+  if(filas.some(f=>f.sector==='Sin clasificar')) C.alertas.push(['info','Sin sector asignado: '+filas.filter(f=>f.sector==='Sin clasificar').map(f=>f.ticker).join(', ')+'. Cuentan como "Sin clasificar".']);
+  if(!px){C.sinPrecios=true;return C;}
+
+  // --- con precios ---
+  const ser=px.series, D=px.dates;
+  const conPx=filas.filter(f=>ser[f.ticker]&&ser[f.ticker].p.some(v=>v!=null));
+  const sinPx=filas.filter(f=>!conPx.includes(f));
+  if(sinPx.length) C.alertas.push(['err',`Sin precio histórico: ${sinPx.map(f=>f.ticker+' ('+pct(f.peso)+')').join(', ')}. Quedan fuera de las métricas de riesgo y el resto se renormaliza. Agregalos a tickers.txt en el repo igz-indices.`]);
+  const wSum=conPx.reduce((s,f)=>s+f.peso,0);
+  const w={};conPx.forEach(f=>{w[f.ticker]=f.peso/wSum;f.w=f.peso/wSum;});
+  const R={};for(const k of new Set([...Object.keys(w),'SPY','QQQ']))if(ser[k])R[k]=retornos(ser[k].p);
+  let e=D.length-1;while(e>0&&ser.SPY.p[e]==null)e--;
+  const fin=new Date(D[e]+'T00:00:00Z');const ini=new Date(fin);if(S.anios!=='inicio')ini.setUTCFullYear(ini.getUTCFullYear()-S.anios);
+  const iniS=(S.anios==='inicio'&&S.mov)?S.mov.desde:ini.toISOString().slice(0,10);let s=D.findIndex(d=>d>=iniS);if(s<0)s=0;
+  const primerPx=k=>ser[k].p.findIndex(v=>v!=null);
+  if(primerPx('SPY')>s){s=primerPx('SPY');}
+  const idx=[];for(let t=s+1;t<=e;t++)if(R.SPY[t]!=null)idx.push(t);
+  const fechas=idx.map(t=>D[t]);
+  C.ventana={desde:D[s],hasta:D[e],ruedas:idx.length};
+  if(S.anios!=='inicio'&&D[s]>iniS) C.alertas.push(['warn',`Los precios disponibles arrancan el ${D[s]}: el período efectivo es más corto que ${S.anios} años.`]);
+  if(S.anios==='inicio'){const anios=(new Date(D[e])-new Date(iniS))/(365.25*864e5);C.alertas.push(['info',`Backtest desde ${S.mov.truncado?'el primer movimiento disponible':S.mov.transf.length?'el inicio de la cartera (día en que se recibieron los títulos)':'el inicio de la cartera'}: ${iniS}, con los pesos actuales de renta variable.`+(anios<1?' Con menos de un año de datos, volatilidad, beta y drawdown son orientativos: para el riesgo estructural de la composición conviene mirar también 3 años.':'')]);}
+  const cortos=conPx.filter(f=>primerPx(f.ticker)>s);cortos.forEach(f=>f.corta=ser[f.ticker]&&D[primerPx(f.ticker)]);
+  if(cortos.length) C.alertas.push(['warn',`Historia corta en el período: ${cortos.map(f=>f.ticker+' (desde '+f.corta+')').join(', ')}. Antes de esa fecha su peso se reparte entre los demás activos.`]);
+  const rp=backtest(R,w,idx), rm=idx.map(t=>R.SPY[t]);
+  C.m=metricas(rp,rm,fechas,rf,D[s]);
+  C.rp=rp;C.rm=rm;C.fechas=[D[s],...fechas];
+  C.vq=R.QQQ?indice(idx.map(t=>R.QQQ[t]||0)):null;
+  // por activo
+  const tks=conPx.map(f=>f.ticker);
+  const Rw={};tks.forEach(k=>Rw[k]=idx.map(t=>R[k][t]));
+  conPx.forEach(f=>{const r=Rw[f.ticker],rr=[],mm=[];r.forEach((x,i)=>{if(x!=null){rr.push(x);mm.push(rm[i]);}});
+    f.vol=std(rr)*Math.sqrt(252);f.media=mean(rr)*252;f.beta=cov(rr,mm)/cov(mm,mm);
+    const v=indice(rr);f.cagr=Math.pow(v[v.length-1]/100,252/rr.length)-1;});
+  const M=matrices(Rw,tks);C.tks=tks;C.corr=M.corr;
+  const wArr=tks.map(k=>w[k]);const RC=contribRiesgo(wArr,M.cov);
+  conPx.forEach((f,i)=>f.rc=RC.rc[i]);C.volCov=RC.volP;
+  C.ratioDiv=tks.reduce((a,k,i)=>a+wArr[i]*Math.sqrt(M.cov[i][i]*252),0)/RC.volP;
+  C.corrProm=corrPonderada(M.corr,wArr);
+  C.nEff=1/wArr.reduce((x,w)=>x+w*w,0);C.nRiesgo=1/RC.rc.reduce((x,r)=>x+r*r,0);
+  const iMax=RC.rc.indexOf(Math.max(...RC.rc));C.maxRC={tk:tks[iMax],rc:RC.rc[iMax],w:wArr[iMax]};
+  // crisis: 10% peores días del S&P en la ventana
+  const ordenado=[...rm].sort((a,b)=>a-b);const umbral=ordenado[Math.min(rm.length-1,Math.max(Math.floor(rm.length*.1),25))];
+  const idxC=idx.filter((t,i)=>rm[i]<=umbral);const RwC={};tks.forEach(k=>RwC[k]=idxC.map(t=>R[k][t]));
+  const MC=matrices(RwC,tks);C.corrC=MC.corr;C.corrPromC=corrPonderada(MC.corr,wArr);C.nCrisis=idxC.length;C.umbral=umbral;
+  C.betaMovil=betaMovil(rp,rm,126);
+  // rentabilidad por período (cartera actual sobre toda la historia disponible)
+  let s0=primerPx('SPY');const idxAll=[];for(let t=s0+1;t<=e;t++)if(R.SPY[t]!=null)idxAll.push(t);
+  const rpA=backtest(R,w,idxAll),rmA=idxAll.map(t=>R.SPY[t]);
+  const acum=(arr,n)=>arr.length>=n?arr.slice(-n).reduce((v,x)=>v*(1+x),1)-1:null;
+  const anio=D[e].slice(0,4);const nYTD=idxAll.filter(t=>D[t]>=anio+'-01-01').length;
+  const anual=(arr,n)=>{const a=acum(arr,n);return a==null?null:Math.pow(1+a,252/n)-1;};
+  C.periodos=[['1M',acum(rpA,21),acum(rmA,21)],['3M',acum(rpA,63),acum(rmA,63)],['6M',acum(rpA,126),acum(rmA,126)],['YTD',acum(rpA,nYTD),acum(rmA,nYTD)],['1A',acum(rpA,252),acum(rmA,252)],['3A anual',anual(rpA,756),anual(rmA,756)],['5A anual',anual(rpA,1250),anual(rmA,1250)]].filter(p=>p[1]!=null);
+  return C;
+}
+function corrPonderada(Q,w){let s=0,ws=0;for(let i=0;i<w.length;i++)for(let j=0;j<w.length;j++)if(i!==j&&isFinite(Q[i][j])){s+=w[i]*w[j]*Q[i][j];ws+=w[i]*w[j];}return ws?s/ws:NaN;}
+
+// ---------- desempeño real desde el inicio (TWR / XIRR) ----------
+function fechaISO(dmy){const m=String(dmy).match(/(\d{2})\/(\d{2})\/(\d{4})/);return m?`${m[3]}-${m[2]}-${m[1]}`:dmy;}
+function calcularReal(C){
+  const M=S.mov,px=S.px,pos=S.pos,FX=S.fx;if(!M||!px||!FX)return null;
+  const D=px.dates,ser=px.series,T=fechaISO(pos.fecha);
+  const bs=(arr,d)=>{let lo=0,hi=arr.length-1,r=-1;while(lo<=hi){const m=(lo+hi)>>1;if(arr[m]<=d){r=m;lo=m+1;}else hi=m-1;}return r;};
+  const serieFx=a=>{const ds=a.map(x=>x[0]),vs=a.map(x=>x[1]);return d=>{const i=bs(ds,d);return i>=0?vs[i]:vs[0];};};
+  const mepMkt=serieFx(FX.mep),CCL=serieFx(FX.ccl);
+  const MEP=d=>(d>=T&&pos.mep)?pos.mep:mepMkt(d); // el día del resumen se usa el MEP del PDF, igual que Balanz
+  const P=(tk,d)=>{let i=bs(D,d);while(i>=0&&ser[tk].p[i]==null)i--;return i>=0?ser[tk].p[i]:null;};
+  const tit=M.filas.filter(r=>r.ticker&&deltaCantidad(r)!==0);
+  const fondosUSD=new Set(M.filas.filter(r=>/liquidaci[oó]n fondo/i.test(r.tipo)&&esUSD(r.moneda)).map(r=>r.ticker));
+  const enPDF={};pos.secciones.forEach(s=>s.filas.forEach(f=>enPDF[f.ticker]={...f,seccion:s.nombre,rv:s.rv}));
+  const esRV=tk=>enPDF[tk]?enPDF[tk].rv:!!ser[tk];
+  // dividendos en acciones / cambios de ratio de CEDEAR en renta variable: se expresa la tenencia previa en unidades de hoy
+  const pdfQ0={};Object.values(enPDF).forEach(f=>pdfQ0[f.ticker]=(pdfQ0[f.ticker]||0)+f.cantidad);
+  const esEvento=r=>r.tipo==='Dividendo'&&r.cantidad>0&&r.ticker&&esRV(r.ticker)&&!!ser[r.ticker];
+  const eventos={};
+  for(const t of new Set(M.filas.filter(esEvento).map(r=>r.ticker))){
+    const rows=M.filas.filter(r=>r.ticker===t&&deltaCantidad(r)!==0).sort((a,b)=>b.fecha.localeCompare(a.fecha)||(esEvento(b)-esEvento(a)));
+    let cur=pdfQ0[t]||0;eventos[t]=[];
+    for(const r of rows){if(esEvento(r)){const hb=cur-r.cantidad;if(hb>0){eventos[t].push({fecha:r.fecha,f:cur/hb});cur=hb;}}else cur-=deltaCantidad(r);}
+  }
+  const factor=(t,d)=>(eventos[t]||[]).reduce((x,e)=>e.fecha>d?x*e.f:x,1);
+  const dEff=r=>esEvento(r)&&eventos[r.ticker]&&eventos[r.ticker].length?0:deltaCantidad(r)*factor(r.ticker,r.fecha);
+  const precioEq=r=>r.precio/factor(r.ticker,r.fecha);
+  // ratios de CEDEARs (PDF) y de especies vendidas (CCL implícito del día)
+  const ratio={},resid={};
+  // CCL implícito de los CEDEARs el día del resumen: el que hace que todos los ratios den enteros (no se usa el "US Dollar" del PDF, que puede diferir)
+  const candRV=Object.values(enPDF).filter(f=>f.rv&&ser[f.ticker]&&f.precioARS>0).map(f=>P(f.ticker,T)/f.precioARS);
+  let ccl0=pos.cable||CCL(T);
+  if(candRV.length>=3){const base=CCL(T);let best=Infinity;
+    for(let c=base*0.9;c<=base*1.2;c+=base*0.0005){let e=0;for(const k of candRV){const r=k*c,n=Math.max(1,Math.round(r));e+=((r-n)/n)**2;}if(e<best){best=e;ccl0=c;}}}
+  Object.values(enPDF).filter(f=>f.rv&&ser[f.ticker]).forEach(f=>{const r=P(f.ticker,T)*ccl0/f.precioARS;ratio[f.ticker]=Math.max(1,Math.round(r));resid[f.ticker]=Math.abs(r/ratio[f.ticker]-1);});
+  const ratioPDF=new Set(Object.keys(ratio));
+  const porFecha={};tit.forEach(r=>(porFecha[r.fecha]=porFecha[r.fecha]||[]).push(r));
+  const med=a=>{const b=[...a].sort((x,y)=>x-y);return b[Math.floor(b.length/2)];};
+  for(const [d,rows] of Object.entries(porFecha)){const cc=rows.filter(r=>ratio[r.ticker]&&r.precio>0&&!esUSD(r.moneda)).map(r=>precioEq(r)*ratio[r.ticker]/P(r.ticker,d));if(!cc.length)continue;
+    rows.forEach(r=>{if(ser[r.ticker]&&esRV(r.ticker)&&!ratio[r.ticker]&&r.precio>0){const x=P(r.ticker,d)*med(cc)/r.precio;ratio[r.ticker]=Math.max(1,Math.round(x));resid[r.ticker]=Math.abs(x/ratio[r.ticker]-1);}});}
+  // premio del CCL de los CEDEARs sobre el CCL de mercado, observado en cada operación y en el PDF
+  const kObs={};tit.forEach(r=>{if(ratioPDF.has(r.ticker)&&r.precio>0&&!esUSD(r.moneda)&&(r.tipo==='Boleto'||r.tipo.startsWith('Transf')))(kObs[r.fecha]=kObs[r.fecha]||[]).push(precioEq(r)*ratio[r.ticker]/(P(r.ticker,r.fecha)*CCL(r.fecha)));});
+  kObs[T]=Object.values(enPDF).filter(f=>ratio[f.ticker]).map(f=>f.precioARS*ratio[f.ticker]/(P(f.ticker,T)*CCL(T)));
+  const dias2=s=>new Date(s+'T00:00:00Z').getTime()/864e5;
+  const interp=(pts,d)=>{if(!pts.length)return null;if(d<=pts[0][0])return pts[0][1];const n=pts.length;if(d>=pts[n-1][0])return pts[n-1][1];let j=1;while(pts[j][0]<d)j++;const [a,va]=pts[j-1],[b,vb]=pts[j];return va+(vb-va)*(dias2(d)-dias2(a))/(dias2(b)-dias2(a));};
+  const kPts=Object.keys(kObs).sort().filter(d=>kObs[d].length).map(d=>[d,med(kObs[d])]);
+  // instrumentos sin precio en Yahoo (bonos, ONs, letras): interpolación entre precios observados
+  const claseRF=tk=>{if(fondosUSD.has(tk))return 'USD';const f=enPDF[tk];if(f){if(/corporativ|obligaci/i.test(f.seccion))return 'USD';if(/linked|cer|tamar|badlar|lecap|letra|pesos|boncap|dual/i.test(f.desc+' '+f.seccion))return 'ARS';return /usd|d[oó]lar|global|bonar/i.test(f.desc)?'USD':'ARS';}return /^[A-Z0-9]{4}[OD]$/.test(tk)?'USD':'ARS';};
+  const obs={};tit.forEach(r=>{if(!ser[r.ticker]||!esRV(r.ticker)){
+    let p=r.precio; if(r.tipo.startsWith('Cup')&&r.cantidad<0)p=Math.abs(r.importe/r.cantidad); // amortización: valor de rescate por VN
+    if(p>0)(obs[r.ticker]=obs[r.ticker]||[]).push([r.fecha,esUSD(r.moneda)?p*MEP(r.fecha):p]);}});
+  Object.values(enPDF).forEach(f=>{if(!ser[f.ticker]||!f.rv)(obs[f.ticker]=obs[f.ticker]||[]).push([T,(f.moneda==='USD'||fondosUSD.has(f.ticker))?f.precio*MEP(T):f.precio]);});
+  const rfPts={};for(const [tk,o] of Object.entries(obs)){o.sort((a,b)=>a[0].localeCompare(b[0]));rfPts[tk]=claseRF(tk)==='USD'?o.map(([d,p])=>[d,p/MEP(d)]):o;}
+  const precioARS=(tk,d)=>{
+    if(ratio[tk]&&ser[tk])return P(tk,d)/ratio[tk]*CCL(d)*(interp(kPts,d)||1);
+    if(!rfPts[tk])return 0; const v=interp(rfPts[tk],d); return claseRF(tk)==='USD'?v*MEP(d):v;};
+  // reconstrucción diaria de la cartera total en dólares MEP
+  const ev=[...M.filas].sort((a,b)=>a.fecha.localeCompare(b.fecha));const t0=ev[0].fecha;
+  const dias=D.filter(d=>d>=t0&&d<=T);if(dias[dias.length-1]<T)dias.push(T);
+  // posición inicial: lo que tiene el PDF menos lo que explican los movimientos (export recortado o cuenta previa)
+  const sumQ={};let sumARS=0,sumUSD=0;
+  for(const r of ev){const dq=dEff(r);if(dq)sumQ[r.ticker]=(sumQ[r.ticker]||0)+dq;if(mueveCaja(r)){if(/^pesos/i.test(r.moneda))sumARS+=r.importe;else if(esUSD(r.moneda))sumUSD+=r.importe;}}
+  const pdfQ={};Object.values(enPDF).forEach(f=>pdfQ[f.ticker]=(pdfQ[f.ticker]||0)+f.cantidad);
+  const ini={};for(const t of new Set([...Object.keys(pdfQ),...Object.keys(sumQ)])){const q=(pdfQ[t]||0)-(sumQ[t]||0);if(Math.abs(q)>0.01)ini[t]=q;}
+  const ars0=(pos.cajaARS||0)-sumARS, usd0=(pos.cajaUSD||0)+(pos.cajaCable||0)-sumUSD;
+  const hayInicial=Object.keys(ini).length>0||Math.abs(ars0)>1||Math.abs(usd0)>1;
+  const negativos=Object.entries(ini).filter(([t,q])=>q<-1e-6).map(([t])=>t);
+  const qty={...ini};let ars=ars0,usd=usd0,k=0;const V=[],F=[],comp=[];let nAport=0,aportCash=0,retCash=0,transfUSD=0;
+  const esFlujo=r=>r.tipo==='Tesorería'||/recibo de cobro|orden de pago|extracci|rescate de fondos/i.test(r.desc);
+  for(const d of dias){let f=0;
+    while(k<ev.length&&ev[k].fecha<=d){const r=ev[k++];
+      const dq=dEff(r);if(dq)qty[r.ticker]=(qty[r.ticker]||0)+dq;
+      if(mueveCaja(r)){if(/^pesos/i.test(r.moneda))ars+=r.importe;else if(esUSD(r.moneda))usd+=r.importe;}
+      if(esFlujo(r)){const x=esUSD(r.moneda)?r.importe:r.importe/MEP(r.fecha);f+=x;if(x>0){nAport++;aportCash+=x;}else retCash+=x;}
+      if(r.tipo.startsWith('Transferencia')&&r.ticker){const x=dEff(r)*precioARS(r.ticker,r.fecha)/MEP(r.fecha);f+=x;transfUSD+=x;}}
+    let rv=0,rf=0;for(const [t,q] of Object.entries(qty)){if(Math.abs(q)<1e-9)continue;const v=q*precioARS(t,d)/MEP(d);if(esRV(t))rv+=v;else rf+=v;}
+    const caja=ars/MEP(d)+usd;
+    if(d===dias[0]&&hayInicial){ // la posición inicial reconstruida entra como aporte en especie al inicio
+      let v0=ars0/MEP(d)+usd0;for(const [t,q] of Object.entries(ini))v0+=q*precioARS(t,d)/MEP(d);f+=v0;}
+    V.push(rv+rf+caja);F.push(f);comp.push({rv,rf,caja});}
+  const r=[];for(let i=1;i<V.length;i++)r.push(V[i-1]>0?(V[i]-F[i])/V[i-1]-1:0);
+  const rm=dias.slice(1).map((d,i)=>P('SPY',d)/P('SPY',dias[i])-1);
+  const m=metricas(r,rm,dias.slice(1),S.rf,dias[0]);
+  const vq=ser.QQQ?indice(dias.slice(1).map((d,i)=>P('QQQ',d)/P('QQQ',dias[i])-1)):null;
+  const cfs=[];dias.forEach((d,i)=>{if(Math.abs(F[i])>1e-9)cfs.push({fecha:d,monto:-F[i]});});cfs.push({fecha:T,monto:V[V.length-1]});
+  const aportes=F.reduce((a,x)=>a+x,0);let acc=0;const aportAcum=F.map(x=>acc+=x);
+
+  const sinPrecio=[...new Set(tit.filter(x=>!ratio[x.ticker]&&!rfPts[x.ticker]).map(x=>x.ticker))];
+  // resultado por activo (USD MEP): valor final + cobros − pagos − valor con que entró
+  const alias={};M.filas.filter(r=>/liquidaci[oó]n fondo/i.test(r.tipo)&&!LADO_FONDO.test(r.desc)&&r.ticker).forEach(r=>{const par=M.filas.find(x=>/liquidaci[oó]n fondo/i.test(x.tipo)&&LADO_FONDO.test(x.desc)&&x.fecha===r.fecha&&Math.abs(Math.abs(x.importe)-Math.abs(r.importe))<0.01);if(par&&par.ticker!==r.ticker)alias[r.ticker]=par.ticker;});
+  const tkDe=t=>alias[t]||t;const res={};const add=(t,x)=>{res[t]=(res[t]||0)+x;};
+  for(const r of ev){if(!r.ticker)continue;const t=tkDe(r.ticker);
+    if(mueveCaja(r)&&r.importe)add(t,esUSD(r.moneda)?r.importe:r.importe/MEP(r.fecha));
+    if(r.tipo.startsWith('Transferencia'))add(t,-dEff(r)*precioARS(r.ticker,r.fecha)/MEP(r.fecha));}
+  if(hayInicial)for(const [t,q] of Object.entries(ini))add(tkDe(t),-q*precioARS(t,dias[0])/MEP(dias[0]));
+  const valT={};for(const [t,q] of Object.entries(qty)){if(Math.abs(q)<1e-9)continue;const v=q*precioARS(t,T)/MEP(T);valT[t]=v;add(t,v);}
+  const porActivo=Object.entries(res).filter(([t,x])=>Math.abs(x)>0.5||valT[t]).map(([t,x])=>({t,res:x,val:valT[t]||0,rv:esRV(t)})).sort((a,b)=>b.res-a.res);
+  let fixFondos=0;Object.values(enPDF).forEach(f=>{if(fondosUSD.has(f.ticker)&&f.moneda!=='USD')fixFondos+=f.cantidad*f.precio*(pos.mep||MEP(T))-f.valorARS;});
+  return {desde:t0,hasta:T,dias,V,aportAcum,m,vq,twr:m.vp[m.vp.length-1]/100-1,spy:m.vm[m.vm.length-1]/100-1,
+    xirr:xirr(cfs),v0:V[0],vT:V[V.length-1],aportes,ganancia:V[V.length-1]-aportes,ratio,resid,sinPrecio,
+    compT:comp[comp.length-1],cajaFin:{ars,usd},controlPDF:pos.total/(pos.mep||MEP(T)),fixFondos,mepT:MEP(T),hayInicial,ini,ars0,usd0,negativos,truncado:M.truncado,eventos,F,ccl0,porActivo,nAport,aportCash,retCash,transfUSD,
+    clases:Object.keys(rfPts).map(t=>[t,claseRF(t)]),ruedas:r.length};
+}
+
+// ---------- adecuación ----------
+function chequeos(C){
+  const L=S.limites[S.perfil],out=[];
+  const add=(nombre,valor,limite,fmt,detalle)=>{let est='ok';if(valor==null||!isFinite(valor))est='na';else if(valor>limite)est='crit';else if(valor>.9*limite)est='warn';out.push({nombre,valor,limite,fmt,detalle,est});};
+  add('Renta variable sobre la cartera total',C.rvShare,L.rvMax,v=>pct(v),`${ars(C.totalRV)} de ${ars(C.total)}`);
+  if(C.m){
+    add('Volatilidad anualizada',C.m.vol,L.volMax,v=>pct(v),`S&P 500: ${pct(C.m.volM)}`);
+    add('Máximo drawdown',-C.m.maxDD,L.ddMax,v=>pct(-v),`S&P 500: ${pct(C.m.maxDDM)}`);
+    add('Beta vs S&P 500',C.m.beta,L.betaMax,v=>nf(v,2),'Si el S&P cae 10%, la cartera tiende a caer '+nf(C.m.beta*10,1)+'%');
+  }
+  if(C.mayorPos)add('Mayor posición individual (sin ETFs)',C.mayorPos.peso,L.posMax,v=>pct(v),C.mayorPos.ticker);
+  if(C.mayorSec)add('Mayor sector',C.mayorSec[1],L.secMax,v=>pct(v),C.mayorSec[0]);
+  return out;
+}
+
+// ---------- render ----------
+function destruir(id){if(S.charts[id]){S.charts[id].destroy();delete S.charts[id];}}
+function grafico(id,cfg){destruir(id);S.charts[id]=new Chart($(id),cfg);}
+Chart.defaults.font.family='Inter, system-ui, sans-serif';Chart.defaults.font.size=11.5;Chart.defaults.color='#52514e';
+Chart.defaults.plugins.legend.labels.boxWidth=14;Chart.defaults.plugins.legend.labels.boxHeight=3;
+const ejeGrid={color:'#efeee9'},sinGrid={display:false};
+const MESES=['ene','feb','mar','abr','may','jun','jul','ago','sep','oct','nov','dic'];
+const ticksFecha={maxTicksLimit:7,maxRotation:0,autoSkip:true,callback(v){const s=this.getLabelForValue(v);return s?MESES[+s.slice(5,7)-1]+'-'+s.slice(2,4):'';}};
+function sinChoque(ctx,items){ // items: {x,y,txt,color,align}; corre verticalmente las etiquetas que se pisan
+  const usados=[];items.sort((a,b)=>a.y-b.y).forEach(it=>{const w=ctx.measureText(it.txt).width;let x0=it.align==='right'?it.x-w:it.x;let y=it.y;
+    for(let k=0;k<12;k++){const choca=usados.some(u=>x0<u.x1&&x0+w>u.x0&&Math.abs(y-u.y)<12);if(!choca)break;y+=12;}
+    usados.push({x0,x1:x0+w,y});ctx.fillStyle=it.color;ctx.textAlign='left';ctx.fillText(it.txt,x0,y);});}
+
+function render(){
+  if(!S.pos){$('vacio').classList.remove('oculto');$('tablero').classList.add('oculto');return;}
+  $('vacio').classList.add('oculto');$('tablero').classList.remove('oculto');
+  $('hdr-cliente').textContent=`${S.pos.cuenta}${S.pos.comitente?' · Comitente '+S.pos.comitente:''} · Posición al ${S.pos.fecha} · Perfil ${S.perfil}`;
+  const C=calcular();S.calc=C;
+  renderAlertas(C);renderKPIs(C);renderAdec(C);renderTenencias(C);renderSectores(C);renderLook(C);
+  const conPx=!C.sinPrecios;
+  ['ch-evol','ch-scatter','heat'].forEach(id=>$(id).closest('section').classList.toggle('oculto',!conPx));
+  $('ch-riesgo').closest('.card').classList.toggle('oculto',!conPx);
+  if(conPx){renderEvol(C);renderPeriodos(C);renderDD(C);renderBeta(C);renderRiesgo(C);renderScatter(C);renderCorr();renderRefs(C);}
+  renderMov(C);
+  renderReal(C);
+}
+function renderAlertas(C){
+  const a=[...C.alertas];if(C.sinPrecios)a.unshift(['err','Todavía no hay precios históricos: se muestran solo la composición y los límites que no dependen de precios.']);
+  $('alertas').innerHTML=a.map(([t,m])=>`<div class="alerta ${t==='err'?'err':t==='info'?'info':''}">${esc(m)}</div>`).join('');
+  $('alertas').parentElement.classList.toggle('oculto',!a.length);
+}
+const EXPL={
+ acum:['Rend. acumulado','Rendimiento total del período, sin anualizar.','<code>V final / V inicial − 1</code>','Con menos de un año no se anualiza: anualizar pocos meses exagera cualquier resultado.'],
+ cagr:['CAGR','Rendimiento anual compuesto: el crecimiento "promedio" año a año.','<code>(V final / V inicial)^(1/años) − 1</code>','Comparalo contra el del S&P del mismo período.'],
+ alpha:['Alpha vs S&P','Diferencia bruta de CAGR contra el S&P 500.','<code>CAGR cartera − CAGR S&P</code>','No tiene en cuenta el riesgo: una cartera con beta alta le gana al índice cuando el mercado sube, sin que eso sea mérito.'],
+ jensen:['Alpha de Jensen','Rendimiento por encima del que "correspondía" según la beta de la cartera (modelo CAPM).','<code>media anual − [rf + β·(media anual S&P − rf)]</code>','Es el alpha "real": descuenta la parte de la suba explicada por la mayor exposición al mercado.'],
+ sharpe:['Sharpe','Retorno extra sobre la tasa libre de riesgo por cada unidad de riesgo total.','<code>(media anual − rf) / volatilidad</code>','Arriba de 1 es bueno. Sirve para comparar carteras con distinto riesgo.'],
+ sortino:['Sortino','Como el Sharpe, pero solo penaliza la volatilidad de las caídas.','<code>(media anual − rf) / desvío a la baja</code>','Más justo que el Sharpe: la volatilidad hacia arriba no le molesta a nadie.'],
+ mdd:['Máx. drawdown','La peor caída de pico a piso del período.','<code>min(V / máximo previo − 1)</code>','Es lo que siente el cliente: "¿cuánto llegué a perder?". Cruzalo con lo que dijo que tolera en el test.'],
+ vol:['Volatilidad','Cuánto se mueve la cartera: desvío estándar anualizado de los retornos diarios.','<code>desvío(r diario) × √252</code>','Con una volatilidad de 20%, en un año "normal" (2 de cada 3) el resultado cae aproximadamente entre media − 20% y media + 20%.'],
+ beta:['Beta','Sensibilidad de la cartera a los movimientos del S&P 500.','<code>cov(cartera, S&P) / var(S&P)</code>','1,3 quiere decir que si el S&P cae 10%, la cartera tiende a caer 13%. La captura alcista/bajista dice qué parte de las subas y de las bajas del índice "acompaña" la cartera.']
+};
+function kpi(clave,valor,comp,colorTop){const e=EXPL[clave];return `<div class="kpi" style="border-top-color:${colorTop||C_CART}"><button class="i" title="Qué es" onclick="this.parentElement.classList.toggle('abierto')">i</button><div class="v">${valor}</div><div class="n">${e[0]}</div><div class="c">${comp}</div><div class="exp"><p>${e[1]}</p><p>${e[2]}</p><p>${e[3]}</p></div></div>`;}
+function renderKPIs(C){
+  if(!C.m){$('kpis').innerHTML='<div class="vacio" style="padding:14px">Las métricas aparecen cuando estén disponibles los precios históricos.</div>';$('tag-ventana').textContent='';return;}
+  const m=C.m;const corto=(new Date(C.ventana.hasta)-new Date(C.ventana.desde))/864e5<365;const acP=m.vp[m.vp.length-1]/100-1,acM=m.vm[m.vm.length-1]/100-1;
+  $('tag-ventana').textContent=`${S.anios==='inicio'?'desde el inicio · ':''}${C.ventana.desde} → ${C.ventana.hasta} · ${C.filas.length} activos · rf ${pct(S.rf)}`;
+  $('kpis').innerHTML=[
+    ...(corto?[kpi('acum',pct(acP,1,true),'S&P '+pct(acM,1,true)),kpi('alpha',pct(acP-acM,1,true),'diferencia acumulada')]:
+      [kpi('cagr',pct(m.cagr,1,true),'S&P '+pct(m.cagrM,1,true)),kpi('alpha',pct(m.alphaSimple,1,true),'diferencia de CAGR')]),
+    kpi('jensen',pct(m.jensen,1,true),'ajustado por beta'),
+    kpi('sharpe',nf(m.sharpe,2),'S&P '+nf(m.sharpeM,2)),
+    kpi('sortino',nf(m.sortino,2),'sobre caídas'),
+    kpi('mdd',pct(m.maxDD),'S&P '+pct(m.maxDDM),'#d03b3b'),
+    kpi('vol',pct(m.vol),'S&P '+pct(m.volM),'#d03b3b'),
+    kpi('beta',nf(m.beta,2),`Captura: suba ${pct(m.capUp,0)} / baja ${pct(m.capDown,0)}`,'#eb6834')
+  ].join('');
+}
+function renderAdec(C){
+  const ch=chequeos(C);const nC=ch.filter(c=>c.est==='crit').length,nW=ch.filter(c=>c.est==='warn').length;
+  const v=nC?['crit','No adecuada',`${nC} límite${nC>1?'s':''} excedido${nC>1?'s':''} para el perfil ${S.perfil}`]:nW?['warn','Adecuada con observaciones',`${nW} indicador${nW>1?'es':''} cerca del límite`]:['ok','Adecuada',`Todos los indicadores dentro de los límites del perfil ${S.perfil}`];
+  $('veredicto').innerHTML=`<div class="veredicto ${v[0]}"><span class="big">${v[1]}</span><span>${v[2]}${C.m?'':' · faltan los indicadores que requieren precios'}</span></div>`;
+  const lab={ok:'Dentro del límite',warn:'Cerca del límite',crit:'Excede',na:'—'};
+  $('tabla-adec').innerHTML='<tr><th>Indicador</th><th class="num">Cartera</th><th class="num">Límite '+S.perfil+'</th><th>Estado</th><th>Detalle</th></tr>'+
+    ch.map(c=>`<tr><td>${c.nombre}</td><td class="num">${c.fmt(c.valor)}</td><td class="num">${c.fmt(c.limite)}</td><td><span class="est ${c.est}"><i></i>${lab[c.est]}</span></td><td style="color:var(--ink-2)">${esc(c.detalle||'')}</td></tr>`).join('');
+  const campos=[['rvMax','RV máx. sobre total',1],['volMax','Volatilidad máx.',1],['ddMax','Drawdown máx.',1],['betaMax','Beta máx.',0],['posMax','Posición individual máx.',1],['secMax','Sector máx.',1]];
+  $('tabla-limites').innerHTML='<tr><th>Límite</th>'+Object.keys(S.limites).map(p=>`<th class="num">${p}</th>`).join('')+'</tr>'+
+    campos.map(([k,n,esPct])=>`<tr><td>${n}${esPct?' (%)':''}</td>`+Object.keys(S.limites).map(p=>`<td class="num"><input type="number" step="${esPct?1:.05}" data-p="${p}" data-k="${k}" data-pct="${esPct}" value="${esPct?Math.round(S.limites[p][k]*100):S.limites[p][k]}"></td>`).join('')+'</tr>').join('');
+  $('tabla-limites').querySelectorAll('input').forEach(i=>i.addEventListener('change',()=>{const v=parseFloat(i.value);if(!isFinite(v))return;S.limites[i.dataset.p][i.dataset.k]=i.dataset.pct==='1'?v/100:v;guardarLimites();render();}));
+}
+function renderTenencias(C){
+  const conPx=!C.sinPrecios;
+  $('sub-tenencias').textContent=`${C.filas.length} especies · ${ars(C.totalRV)} (${pct(C.rvShare)} de la cartera total de ${ars(C.total)})`;
+  $('tabla-tenencias').innerHTML='<tr><th>Activo</th><th>Sector</th><th class="num">Valor</th><th class="num">Peso</th>'+(conPx?'<th class="num">Aporte al riesgo</th><th class="num">Volatilidad</th><th class="num">Retorno anual (CAGR)</th><th class="num">Beta</th>':'')+'</tr>'+
+    C.filas.map(f=>`<tr><td><b>${f.ticker}</b> ${f.etf?'<span class="pill etf">ETF</span>':''} ${f.corta?'<span class="pill corta" title="Precios desde '+f.corta+'">historia corta</span>':''}<div style="font-size:11.5px;color:var(--ink-3)">${esc(f.desc.replace(/^CEDEAR\s*/i,''))}</div></td><td>${f.sector}</td><td class="num">${ars(f.valor)}</td><td class="num">${pct(f.peso)}</td>`+
+    (conPx?(f.rc!=null?`<td class="num" style="${f.rc>f.peso*1.25?'color:#c2410c;font-weight:600':''}">${pct(f.rc)}</td><td class="num">${pct(f.vol)}</td><td class="num">${pct(f.cagr,1,true)}</td><td class="num">${nf(f.beta,2)}</td>`:'<td class="num" colspan="4" style="color:var(--ink-3)">sin precio</td>'):'')+'</tr>').join('');
+}
+function renderSectores(C){
+  const d=C.sectores;
+  grafico('ch-sectores',{type:'bar',data:{labels:d.map(x=>x[0]),datasets:[{label:'Peso',data:d.map(x=>x[1]*100),backgroundColor:C_CART,borderRadius:4,barThickness:16}]},
+    options:{indexAxis:'y',maintainAspectRatio:false,plugins:{legend:{display:false},tooltip:{callbacks:{label:c=>' '+nf(c.raw,1)+'%'}}},scales:{x:{grid:ejeGrid,ticks:{callback:v=>v+'%'}},y:{grid:sinGrid}}},plugins:[etiquetasBarra(v=>nf(v,1)+'%')]});
+}
+function renderLook(C){
+  $('card-look').classList.toggle('oculto',!C.hayLook);if(!C.hayLook)return;
+  const rows=C.look.filter(r=>r.via>0||r.dir>0).slice(0,12);
+  $('tabla-look').innerHTML='<tr><th>Empresa</th><th class="num">Directa</th><th class="num">Vía ETFs</th><th class="num">Exposición total</th></tr>'+rows.map(r=>`<tr><td><b>${r.tk}</b></td><td class="num">${pct(r.dir)}</td><td class="num">${r.via?pct(r.via):'—'}</td><td class="num"><b>${pct(r.tot)}</b></td></tr>`).join('');
+}
+function etiquetasBarra(fmt){return{id:'lbl',afterDatasetsDraw(ch){const ctx=ch.ctx;ctx.save();ctx.font='600 11px Inter';ctx.fillStyle='#52514e';ctx.textBaseline='middle';
+  ch.data.datasets.forEach((ds,di)=>{const meta=ch.getDatasetMeta(di);if(meta.hidden)return;meta.data.forEach((el,i)=>{const v=ds.data[i];if(v==null)return;
+    if(ch.options.indexAxis==='y'){ctx.textAlign='left';ctx.fillText(fmt(v),el.x+5,el.y);}else{ctx.textAlign='center';ctx.fillText(fmt(v),el.x,v>=0?el.y-8:el.y+9);}});});ctx.restore();}};}
+function renderEvol(C){
+  const m=C.m,ds=[{label:'Mi cartera',data:m.vp,borderColor:C_CART,backgroundColor:'rgba(18,32,82,.07)',fill:'origin',borderWidth:2,pointRadius:0,tension:0}, {label:'S&P 500',data:m.vm,borderColor:C_SPY,borderDash:[5,4],borderWidth:2,pointRadius:0}];
+  if(C.vq)ds.push({label:'Nasdaq-100',data:C.vq,borderColor:C_QQQ,borderWidth:1.5,pointRadius:0});
+  grafico('ch-evol',{type:'line',data:{labels:C.fechas,datasets:ds},options:{maintainAspectRatio:false,interaction:{mode:'index',intersect:false},
+    plugins:{tooltip:{callbacks:{label:c=>` ${c.dataset.label}: ${nf(c.raw,1)} (${pct(c.raw/100-1,1,true)})`}}},
+    scales:{x:{grid:sinGrid,ticks:ticksFecha},y:{grid:ejeGrid,ticks:{callback:v=>nf(v,0)}}}},plugins:[etiquetaFinal]});
+}
+const etiquetaFinal={id:'fin',afterDatasetsDraw(ch){const ctx=ch.ctx;ctx.save();ctx.font='600 11px Inter';ctx.textBaseline='middle';const it=[];
+  ch.data.datasets.forEach((ds,i)=>{const meta=ch.getDatasetMeta(i);if(meta.hidden)return;const el=meta.data[meta.data.length-1];it.push({x:el.x-4,y:el.y-9,txt:pct(ds.data[ds.data.length-1]/100-1,0,true),color:ds.borderColor,align:'right'});});sinChoque(ctx,it);ctx.restore();}};
+function renderPeriodos(C){
+  const p=C.periodos;
+  grafico('ch-periodos',{type:'bar',data:{labels:p.map(x=>x[0]),datasets:[{label:'Mi cartera',data:p.map(x=>x[1]*100),backgroundColor:C_CART,borderRadius:4},{label:'S&P 500',data:p.map(x=>x[2]*100),backgroundColor:'#b9b8b2',borderRadius:4}]},
+    options:{maintainAspectRatio:false,plugins:{tooltip:{callbacks:{label:c=>` ${c.dataset.label}: ${nf(c.raw,1)}%`}}},scales:{x:{grid:sinGrid},y:{grid:ejeGrid,ticks:{callback:v=>v+'%'}}}},plugins:[etiquetasBarra(v=>nf(v,0)+'%')]});
+}
+function renderDD(C){
+  const m=C.m;$('sub-dd').textContent=`Máximo ${pct(m.maxDD)} · ${m.bajoAgua} ruedas bajo el agua (el tramo más largo) · S&P 500: ${pct(m.maxDDM)}`;
+  grafico('ch-dd',{type:'line',data:{labels:C.fechas,datasets:[{label:'Mi cartera',data:m.dd.map(x=>x*100),borderColor:'#d03b3b',backgroundColor:'rgba(208,59,59,.12)',fill:'origin',borderWidth:1.5,pointRadius:0},{label:'S&P 500',data:m.ddM.map(x=>x*100),borderColor:C_SPY,borderDash:[5,4],borderWidth:1.5,pointRadius:0}]},
+    options:{maintainAspectRatio:false,interaction:{mode:'index',intersect:false},plugins:{tooltip:{callbacks:{label:c=>` ${c.dataset.label}: ${nf(c.raw,1)}%`}}},scales:{x:{grid:sinGrid,ticks:ticksFecha},y:{grid:ejeGrid,max:0,ticks:{callback:v=>v+'%'}}}}});
+}
+function renderBeta(C){
+  const b=C.betaMovil;
+  grafico('ch-beta',{type:'line',data:{labels:C.fechas.slice(1),datasets:[{label:'Beta móvil',data:b,borderColor:'#eb6834',borderWidth:2,pointRadius:0,spanGaps:false},{label:'Beta = 1 (igual al S&P)',data:b.map(()=>1),borderColor:'#b9b8b2',borderDash:[3,3],borderWidth:1,pointRadius:0}]},
+    options:{maintainAspectRatio:false,interaction:{mode:'index',intersect:false},plugins:{tooltip:{callbacks:{label:c=>c.raw==null?'':` ${c.dataset.label}: ${nf(c.raw,2)}`}}},scales:{x:{grid:sinGrid,ticks:ticksFecha},y:{grid:ejeGrid}}}});
+}
+function renderRiesgo(C){
+  const f=C.filas.filter(x=>x.rc!=null).sort((a,b)=>b.rc-a.rc);
+  grafico('ch-riesgo',{type:'bar',data:{labels:f.map(x=>x.ticker),datasets:[{label:'Peso',data:f.map(x=>x.w*100),backgroundColor:C_CART,borderRadius:4,barPercentage:.9,categoryPercentage:.75},{label:'Aporte al riesgo',data:f.map(x=>x.rc*100),backgroundColor:C_RIESGO,borderRadius:4,barPercentage:.9,categoryPercentage:.75}]},
+    options:{indexAxis:'y',maintainAspectRatio:false,plugins:{tooltip:{callbacks:{label:c=>` ${c.dataset.label}: ${nf(c.raw,1)}%`}}},scales:{x:{grid:ejeGrid,ticks:{callback:v=>v+'%'}},y:{grid:sinGrid}}}});
+}
+function renderScatter(C){
+  const m=C.m,f=C.filas.filter(x=>x.vol!=null);
+  const maxV=Math.ceil(Math.max(...f.map(x=>x.vol),m.vol,m.volM)*10.5)/10;
+  const pts=f.map(x=>({x:x.vol*100,y:x.media*100,r:4+Math.sqrt(x.w)*28,tk:x.ticker}));
+  grafico('ch-scatter',{type:'bubble',data:{datasets:[
+    {label:'Activos',data:pts,backgroundColor:'rgba(18,32,82,.55)',borderColor:'#fff',borderWidth:2},
+    {label:'Mi cartera',data:[{x:m.vol*100,y:m.mediaA*100,r:11,tk:'MI CARTERA'}],backgroundColor:C_GREEN,borderColor:'#fff',borderWidth:2},
+    {label:'S&P 500',data:[{x:m.volM*100,y:m.mediaMA*100,r:8,tk:'S&P 500'}],backgroundColor:'#0b0b0b',borderColor:'#0b0b0b',borderWidth:3,pointStyle:'crossRot'},
+    {type:'line',label:`Iso-Sharpe S&P (${nf(m.sharpeM,2)})`,data:[{x:0,y:S.rf*100},{x:maxV*100,y:(S.rf+m.sharpeM*maxV)*100}],borderColor:'#8a8984',borderDash:[4,4],borderWidth:1.5,pointRadius:0}
+  ]},options:{maintainAspectRatio:false,plugins:{legend:{labels:{usePointStyle:true,boxWidth:8,boxHeight:8}},tooltip:{callbacks:{label:c=>c.raw.tk?` ${c.raw.tk}: vol ${nf(c.raw.x,1)}% · retorno ${nf(c.raw.y,1)}%`:''}}},
+    scales:{x:{min:0,max:maxV*100,grid:ejeGrid,title:{display:true,text:'Volatilidad anualizada (riesgo)'},ticks:{callback:v=>Math.round(v)+'%'}},y:{grid:ejeGrid,title:{display:true,text:'Retorno medio anualizado'},ticks:{callback:v=>v+'%'}}}},
+    plugins:[{id:'tk',afterDatasetsDraw(ch){const ctx=ch.ctx;ctx.save();ctx.font='600 11px Inter';ctx.textBaseline='middle';const it=[];
+      ch.data.datasets.forEach((ds,di)=>{if(ds.type==='line')return;ch.getDatasetMeta(di).data.forEach((el,i)=>{const p=ds.data[i];it.push({x:el.x+p.r+3,y:el.y,txt:p.tk,color:di===1?'#00894a':'#0b0b0b'});});});sinChoque(ctx,it);ctx.restore();}}]});
+}
+function colorCorr(r){if(!isFinite(r))return '#ffffff';const a=[42,120,214],z=[240,239,236],b=[227,73,72];const t=Math.min(1,Math.abs(r));const o=r<0?a:b;return `rgb(${z.map((c,i)=>Math.round(c+(o[i]-c)*t)).join(',')})`;}
+function renderCorr(){
+  const C=S.calc;if(!C||!C.corr)return;const Q=S.corrModo==='crisis'?C.corrC:C.corr;
+  let ord=C.tks.map((_,i)=>i);if(S.orden==='cluster')ord=ordenCluster(C.corr);else ord.sort((i,j)=>C.tks[i].localeCompare(C.tks[j]));
+  const n=ord.length;let h='<tr><th></th>'+ord.map(i=>`<th class="col">${C.tks[i]}</th>`).join('')+'</tr>';
+  ord.forEach((i,a)=>{h+=`<tr><th style="text-align:right">${C.tks[i]}</th>`;ord.forEach((j,b)=>{if(b>a){h+='<td></td>';return;}const r=Q[i][j];h+=`<td style="background:${colorCorr(r)};color:${Math.abs(r)>.55?'#fff':'#0b0b0b'}" title="${C.tks[i]} · ${C.tks[j]}: ${isFinite(r)?nf(r,2):'s/d'}">${isFinite(r)?nf(r,2):'·'}</td>`;});h+='</tr>';});
+  $('heat').innerHTML=h;
+  $('sub-corr').textContent=S.corrModo==='crisis'?`Solo los ${C.nCrisis} días en que el S&P 500 cayó ${pct(-C.umbral,1).replace('-','')} o más (los peores días del período)`:`${C.ventana.ruedas} ruedas · ${C.ventana.desde} a ${C.ventana.hasta}`;
+  $('kpis-corr').innerHTML=`<div class="kpi"><div class="v">${nf(C.corrProm,2)}</div><div class="n">Correlación promedio</div><div class="c">ponderada por peso · todo el período</div></div>
+   <div class="kpi" style="border-top-color:#d03b3b"><div class="v">${nf(C.corrPromC,2)}</div><div class="n">En días de caída</div><div class="c">${C.corrPromC-C.corrProm>.03?'sube '+nf(C.corrPromC-C.corrProm,2)+': se pierde diversificación':C.corrPromC-C.corrProm<-.03?'baja: la diversificación aguanta':'se mantiene'}</div></div>
+   <div class="kpi" style="border-top-color:${C_GREEN}"><div class="v">${nf(C.ratioDiv,2)}×</div><div class="n">Ratio de diversificación</div><div class="c">Σ wᵢσᵢ / σ cartera · 1 = nada</div></div>
+   <div class="kpi"><div class="v">${pct(C.volCov)}</div><div class="n">Volatilidad de la cartera</div><div class="c">vs ${pct(C.filas.filter(f=>f.vol!=null).reduce((s,f)=>s+f.w*f.vol,0))} promedio ponderado</div></div>`;
+}
+function renderRefs(C){
+  if(!C.corr){$('tabla-refs').innerHTML='';return;}
+  const dCr=C.corrPromC-C.corrProm, ben=1-1/C.ratioDiv;
+  const sufijo=C.ventana.ruedas<500?' · con '+C.ventana.ruedas+' ruedas, orientativo':'';
+  // [indicador, valor, formato, umbral bueno, umbral débil, menor es mejor?, referencia, modelo]
+  const filas=[
+   ['Correlación promedio ponderada',C.corrProm,v=>nf(v,2),.30,.50,true,'< 0,30 buena · 0,30–0,50 moderada · > 0,50 baja','Markowitz (1952): el beneficio de diversificar depende de que ρ < 1. Entre acciones del S&P 500 la correlación promedio histórica ronda 0,25–0,35 en tiempos normales.'],
+   ['Suba de la correlación en caídas',dCr,v=>(v>=0?'+':'')+nf(v,2),.10,.25,true,'< +0,10 buena · +0,10–0,25 moderada · > +0,25 débil','Longin & Solnik (2001): las correlaciones aumentan en los mercados bajistas. Mide cuánta diversificación queda cuando más se necesita.'],
+   ['Ratio de diversificación',C.ratioDiv,v=>nf(v,2)+'×',1.60,1.30,false,'> 1,60 alta · 1,30–1,60 moderada · < 1,30 baja','Choueifaty & Coignard (2008), "Most Diversified Portfolio": Σwᵢσᵢ / σ cartera. Vale 1 si todo está perfectamente correlacionado.'],
+   ['Factores de riesgo independientes (DR²)',C.ratioDiv**2,v=>nf(v,1),3,2,false,'> 3 bien · 2–3 moderado · < 2 bajo','Choueifaty et al. (2013): el cuadrado del ratio de diversificación aproxima la cantidad de fuentes de riesgo independientes.'],
+   ['Beneficio de diversificación',ben,v=>pct(v,0),.35,.20,false,'> 35% alto · 20–35% moderado · < 20% bajo','1 − σ cartera / Σwᵢσᵢ: cuánta volatilidad se "elimina" por combinar activos que no se mueven igual.'],
+   ['Número efectivo de activos',C.nEff,v=>nf(v,1),15,8,false,'> 15 bien · 8–15 moderado · < 8 concentrado','1/Σwᵢ² (inversa del índice Herfindahl). Elton & Gruber (1977) y Statman (1987): con 15–30 acciones se captura la mayor parte del riesgo diversificable.'],
+   ['Número efectivo de apuestas de riesgo',C.nRiesgo,v=>nf(v,1),10,6,false,'> 10 bien · 6–10 moderado · < 6 concentrado','1/Σ(aporte al riesgo)². Es la misma idea, pero sobre el riesgo en vez del capital. Si da mucho menos que el número efectivo de activos, unos pocos concentran la volatilidad (Qian, 2005; Roncalli, risk parity).'],
+   ['Mayor aporte al riesgo de un activo',C.maxRC.rc,v=>pct(v,1)+' ('+C.maxRC.tk+')',.15,.25,true,'< 15% bien · 15–25% moderado · > 25% concentrado','En risk parity cada activo aporta 1/N. Un activo que aporta mucho más que su peso domina el comportamiento de la cartera.']
+  ];
+  const est=(v,b,d,menor)=>menor?(v<=b?'ok':v<=d?'warn':'crit'):(v>=b?'ok':v>=d?'warn':'crit');
+  const lab={ok:'Bueno',warn:'Moderado',crit:'Débil'};
+  $('sub-refs').textContent='Período del análisis: '+C.ventana.desde+' a '+C.ventana.hasta+sufijo+' · referencias orientativas, no límites regulatorios';
+  $('tabla-refs').innerHTML='<tr><th>Indicador</th><th class="num">Cartera</th><th>Estado</th><th>Referencia</th></tr>'+filas.map(f=>{const e=est(f[1],f[3],f[4],f[5]);return `<tr><td><b>${f[0]}</b><div style="font-size:11.5px;color:var(--ink-3);max-width:520px">${f[7]}</div></td><td class="num">${f[2](f[1])}</td><td><span class="est ${e}"><i></i>${lab[e]}</span></td><td style="font-size:12px;color:var(--ink-2)">${f[6]}</td></tr>`;}).join('');
+}
+function renderMov(C){
+  const M=S.mov;$('sec-mov').classList.toggle('oculto',!M);if(!M)return;
+  const pdfQ={};S.pos.secciones.forEach(s=>s.filas.forEach(f=>pdfQ[f.ticker]=(pdfQ[f.ticker]||0)+f.cantidad));
+  const tks=[...new Set([...Object.keys(pdfQ),...Object.keys(M.qty).filter(k=>Math.abs(M.qty[k])>1e-9)])].sort();
+  const dif=tks.filter(k=>Math.abs((pdfQ[k]||0)-(M.qty[k]||0))>0.01);
+  $('conc').innerHTML=(dif.length&&M.truncado?`<div class="alerta">${dif.length} especies con diferencias: es la tenencia anterior al ${M.desde}, que no está en el export recortado. La herramienta la toma como posición inicial.</div>`:dif.length?`<div class="alerta err">${dif.length} especie(s) no cuadran</div>`:`<div class="veredicto ok" style="margin:0 0 10px"><span class="big">${tks.length}/${tks.length}</span><span>especies cuadran unidad por unidad</span></div>`)+
+    (dif.length&&!M.truncado?'<table><tr><th>Especie</th><th class="num">Movimientos</th><th class="num">PDF</th></tr>'+dif.map(k=>`<tr><td>${k}</td><td class="num">${nf(M.qty[k]||0,2)}</td><td class="num">${nf(pdfQ[k]||0,2)}</td></tr>`).join('')+'</table>':'')+
+    (M.transf.length?`<p style="font-size:12px;color:var(--ink-2)">La cuenta arranca el ${M.desde} con una transferencia de ${M.transf.length} especies desde otro agente. Se toma como aporte inicial en especie.</p>`:'');
+  const tot=M.aportes.reduce((s,a)=>s+a.importe,0);
+  $('sub-aportes').textContent=`${M.aportes.length} aportes · ${ars(tot)}`;
+  $('tabla-aportes').innerHTML='<tr><th>Fecha</th><th class="num">Importe</th></tr>'+M.aportes.slice().sort((a,b)=>a.fecha.localeCompare(b.fecha)).map(a=>`<tr><td>${a.fecha}</td><td class="num">${ars(a.importe)}</td></tr>`).join('');
+  const rvSet=new Set(C.filas.map(f=>f.ticker));const dv=Object.entries(M.div).filter(([k])=>rvSet.has(k)).sort((a,b)=>b[1]-a[1]);
+  $('tabla-div').innerHTML='<tr><th>Activo</th><th class="num">USD</th></tr>'+dv.map(([k,v])=>`<tr><td>${k}</td><td class="num">${nf(v,2)}</td></tr>`).join('')+`<tr><td><b>Total</b></td><td class="num"><b>${nf(dv.reduce((s,x)=>s+x[1],0),2)}</b></td></tr>`;
+}
+
+
+function renderReal(C){
+  const R=(S.mov&&S.px&&S.fx)?calcularReal(C):null;$('sec-real').classList.toggle('oculto',!R);$('analisis-vacio').classList.toggle('oculto',!!R||!S.pos);if(!R)return;
+  const m=R.m;const anios=(new Date(R.hasta)-new Date(R.desde))/(365.25*864e5);const twrA=Math.pow(1+R.twr,1/anios)-1,spyA=Math.pow(1+R.spy,1/anios)-1;
+  $('tag-real').textContent=`${R.desde} → ${R.hasta} · ${R.ruedas} ruedas`;
+  const k=(v,n,c,top)=>`<div class="kpi" style="border-top-color:${top||C_CART}"><div class="v">${v}</div><div class="n">${n}</div><div class="c">${c}</div></div>`;
+  $('kpis-real').innerHTML=[
+    k(pct(R.twr,1,true),'Rendimiento (TWR)',`acumulado en ${nf(anios*12,0)} meses · S&P ${pct(R.spy,1,true)}`),
+    ...(anios>=1?[k(pct(twrA,1,true),'TWR anualizado','por año · S&P '+pct(spyA,1,true))]:[]),
+    k(pct(R.twr-R.spy,1,true),'Vs S&P 500','mismo período'),
+    k(pct(R.xirr,1,true),'XIRR (anual)','lo que ganó el cliente con sus aportes','#eb6834'),
+    k('USD '+nf(R.ganancia,0),'Resultado','valor actual − aportes netos', R.ganancia>=0?C_GREEN:'#d03b3b'),
+    k(pct(m.maxDD),'Máx. drawdown','S&P '+pct(m.maxDDM),'#d03b3b'),
+    k(pct(m.vol),'Volatilidad','S&P '+pct(m.volM),'#d03b3b'),
+    k(nf(m.beta,2),'Beta','vs S&P 500','#eb6834')
+  ].join('');
+  const c=R.compT;$('sub-real').textContent=`${R.transfUSD?'Títulos transferidos USD '+nf(R.transfUSD,0)+' · ':''}${R.hayInicial?'Posición inicial USD '+nf(R.v0,0)+' · ':''}${R.nAport} aportes en efectivo por USD ${nf(R.aportCash,0)}${R.retCash?' · retiros USD '+nf(-R.retCash,0):''} · total aportado USD ${nf(R.aportes,0)} · valor actual USD ${nf(R.vT,0)} = RV ${nf(c.rv,0)} + RF ${nf(c.rf,0)} + efectivo ${nf(c.caja,0)} · PDF: USD ${nf(R.controlPDF,0)} (MEP ${nf(R.mepT,2)})`;
+  const ds=[{label:'Cartera total (TWR)',data:m.vp,borderColor:C_CART,borderWidth:2,pointRadius:0},{label:'S&P 500',data:m.vm,borderColor:C_SPY,borderDash:[5,4],borderWidth:2,pointRadius:0}];
+  if(R.vq)ds.push({label:'Nasdaq-100',data:R.vq,borderColor:C_QQQ,borderWidth:1.5,pointRadius:0});
+  grafico('ch-real',{type:'line',data:{labels:R.dias,datasets:ds},options:{maintainAspectRatio:false,interaction:{mode:'index',intersect:false},
+    plugins:{tooltip:{callbacks:{label:c=>` ${c.dataset.label}: ${pct(c.raw/100-1,1,true)}`}}},scales:{x:{grid:sinGrid,ticks:ticksFecha},y:{grid:ejeGrid,ticks:{callback:v=>nf(v,0)}}}},plugins:[etiquetaFinal]});
+  grafico('ch-valor',{type:'line',data:{labels:R.dias,datasets:[{label:'Valor de la cartera (USD MEP)',data:R.V,borderColor:C_CART,backgroundColor:'rgba(18,32,82,.07)',fill:'origin',borderWidth:2,pointRadius:0},{label:'Aportes netos acumulados (USD)',data:R.aportAcum,borderColor:'#eb6834',borderWidth:2,pointRadius:0,stepped:true}]},
+    options:{maintainAspectRatio:false,interaction:{mode:'index',intersect:false},plugins:{tooltip:{callbacks:{label:c=>` ${c.dataset.label}: USD ${nf(c.raw,0)}`}}},scales:{x:{grid:sinGrid,ticks:ticksFecha},y:{grid:ejeGrid,ticks:{callback:v=>nf(v,0)}}}}});
+  renderBench(R);
+  // drawdown real vs S&P
+  $('sub-dd-real').textContent=`Peor caída de la cartera: ${pct(m.maxDD)} · S&P 500: ${pct(m.maxDDM)} · ${m.bajoAgua} ruedas en el tramo más largo sin recuperar un máximo`;
+  grafico('ch-dd-real',{type:'line',data:{labels:R.dias,datasets:[{label:'Cartera',data:m.dd.map(x=>x*100),borderColor:'#d03b3b',backgroundColor:'rgba(208,59,59,.12)',fill:'origin',borderWidth:1.5,pointRadius:0},{label:'S&P 500',data:m.ddM.map(x=>x*100),borderColor:C_SPY,borderDash:[5,4],borderWidth:1.5,pointRadius:0}]},
+    options:{maintainAspectRatio:false,interaction:{mode:'index',intersect:false},plugins:{tooltip:{callbacks:{label:c=>` ${c.dataset.label}: ${nf(c.raw,1)}%`}}},scales:{x:{grid:sinGrid,ticks:ticksFecha},y:{grid:ejeGrid,max:0,ticks:{callback:v=>v+'%'}}}}});
+  // rendimiento por año calendario
+  const porAnio={};R.dias.slice(1).forEach((d,i)=>{const y=d.slice(0,4);const o=porAnio[y]||(porAnio[y]={p:1,m:1,desde:d});o.p*=1+m.vp[i+1]/m.vp[i]-1;o.m*=1+m.vm[i+1]/m.vm[i]-1;o.hasta=d;});
+  const listaAnios=Object.keys(porAnio).sort();
+  const lab=y=>{const o=porAnio[y];return y+(o.desde>y+'-01-10'?' (desde '+o.desde.slice(8,10)+'/'+o.desde.slice(5,7)+')':'')+(o.hasta<y+'-12-20'?' · YTD':'');};
+  grafico('ch-anios',{type:'bar',data:{labels:listaAnios.map(lab),datasets:[{label:'Cartera',data:listaAnios.map(y=>(porAnio[y].p-1)*100),backgroundColor:C_CART,borderRadius:4},{label:'S&P 500',data:listaAnios.map(y=>(porAnio[y].m-1)*100),backgroundColor:'#b9b8b2',borderRadius:4}]},
+    options:{maintainAspectRatio:false,plugins:{tooltip:{callbacks:{label:c=>` ${c.dataset.label}: ${nf(c.raw,1)}%`}}},scales:{x:{grid:sinGrid},y:{grid:ejeGrid,ticks:{callback:v=>v+'%'}}}},plugins:[etiquetasBarra(v=>nf(v,1)+'%')]});
+  // riesgo asumido vs perfil (vista cliente)
+  const L=S.limites[S.perfil];const ddR=-m.maxDD;const est=(v,l)=>v>l?'crit':v>.9*l?'warn':'ok';const labE={ok:'Dentro de lo tolerado',warn:'Cerca del límite',crit:'Por encima del perfil'};
+  const rvSh=S.calc?S.calc.rvShare:null;
+  const filasP=[['Peor caída en el período',ddR,L.ddMax,v=>pct(-v)],['Volatilidad de la cartera',m.vol,L.volMax,v=>pct(v)],...(rvSh!=null?[['Renta variable sobre el total',rvSh,L.rvMax,v=>pct(v)]]:[])];
+  $('sub-perfil-real').textContent=`Perfil ${S.perfil} · lo que efectivamente vivió la cartera en el período, contra lo que tolera el perfil`;
+  $('tabla-perfil-real').innerHTML='<tr><th>Indicador</th><th class="num">Cartera</th><th class="num">Tolerado por el perfil</th><th>Estado</th></tr>'+filasP.map(([n,v,l,f])=>{const e=est(v,l);return `<tr><td>${n}</td><td class="num">${f(v)}</td><td class="num">${f(l)}</td><td><span class="est ${e}"><i></i>${labE[e]}</span></td></tr>`;}).join('');
+  // resultado por activo
+  const PA=R.porActivo, sumA=PA.reduce((a,x)=>a+x.res,0), otros=R.ganancia-sumA;
+  $('sub-contrib').textContent=`Resultado total USD ${nf(R.ganancia,0)} = activos USD ${nf(sumA,0)} + otros (gastos y caja sin especie) USD ${nf(otros,0)}`;
+  const filaC=x=>`<tr><td><b>${x.t}</b>${x.val?'':' <span class="pill">vendido</span>'}</td><td class="num" style="color:${x.res>=0?'#077a07':'#d03b3b'}">${x.res>=0?'+':'−'}${nf(Math.abs(x.res),0)}</td><td class="num">${R.ganancia?pct(x.res/R.ganancia,0):'—'}</td><td class="num">${x.val?nf(x.val,0):'—'}</td></tr>`;
+  const umbral=Math.max(1,Math.abs(R.ganancia)*0.02);const princ=PA.filter(x=>Math.abs(x.res)>=umbral), resto=PA.filter(x=>Math.abs(x.res)<umbral), sumR=resto.reduce((a,x)=>a+x.res,0);
+  $('tabla-contrib').innerHTML='<tr><th>Activo</th><th class="num">Resultado USD</th><th class="num">% del total</th><th class="num">Valor hoy</th></tr>'+princ.map(filaC).join('')
+    +(resto.length?`<tr class="fila-resto" style="cursor:pointer"><td>▸ Resto (${resto.length} activos)</td><td class="num">${sumR>=0?'+':'−'}${nf(Math.abs(sumR),0)}</td><td class="num">${R.ganancia?pct(sumR/R.ganancia,0):'—'}</td><td></td></tr>`+resto.map(x=>filaC(x).replace('<tr>','<tr class="resto oculto">')).join(''):'')
+    +`<tr><td>Gastos y caja sin especie</td><td class="num">${otros>=0?'+':'−'}${nf(Math.abs(otros),0)}</td><td class="num">${R.ganancia?pct(otros/R.ganancia,0):'—'}</td><td></td></tr>`;
+  const fr=document.querySelector('#tabla-contrib .fila-resto');if(fr)fr.onclick=()=>document.querySelectorAll('#tabla-contrib .resto').forEach(e=>e.classList.toggle('oculto'));
+  const top=[...PA].sort((a,b)=>Math.abs(b.res)-Math.abs(a.res)).slice(0,15).sort((a,b)=>b.res-a.res);
+  grafico('ch-contrib',{type:'bar',data:{labels:top.map(x=>x.t),datasets:[{label:'Resultado USD',data:top.map(x=>x.res),backgroundColor:top.map(x=>x.res>=0?C_GREEN:'#d03b3b'),borderRadius:4,barThickness:14}]},
+    options:{indexAxis:'y',maintainAspectRatio:false,plugins:{legend:{display:false},tooltip:{callbacks:{label:c=>` USD ${nf(c.raw,0)}`}}},scales:{x:{grid:ejeGrid,ticks:{callback:v=>nf(v,0)}},y:{grid:sinGrid}}},plugins:[etiquetasBarra(v=>(v>=0?'+':'')+nf(v,0))]});
+  const rs=Object.entries(R.ratio).sort();
+  $('tabla-ratios').innerHTML='<tr><th>CEDEAR</th><th class="num">Ratio</th><th class="num">Desvío del redondeo</th></tr>'+rs.map(([t,v])=>`<tr><td>${t}</td><td class="num">${v}:1</td><td class="num" style="${R.resid[t]>.06?'color:#d03b3b;font-weight:600':''}">${pct(R.resid[t],1)}</td></tr>`).join('')+'<tr><th>Renta fija</th><th class="num" colspan="2">Interpolada en</th></tr>'+R.clases.map(([t,c])=>`<tr><td>${t}</td><td class="num" colspan="2">${c==='USD'?'dólares (hard dollar)':'pesos'}</td></tr>`).join('');
+  const avisos=[];
+  if(R.truncado)avisos.push(['err',`El Excel de movimientos tiene exactamente ${S.mov.filas.length>=1000?'1.000':''} filas: es el tope de exportación de Balanz, así que faltan los movimientos anteriores al ${R.desde}. Para medir desde el verdadero inicio, exportá los movimientos por tramos de fechas (de a menos de 1.000 filas) y cargá todos los archivos juntos: la herramienta los une y descarta repetidos.`]);
+  (S.mov.huecos||[]).forEach(([a,b,d])=>avisos.push(['warn',`No hay ningún movimiento entre el ${a} y el ${b} (${d} días). Si la cuenta tuvo operaciones o cobros en ese tramo, falta exportarlo: sin esos movimientos el rendimiento de ese período queda mal medido.`]));
+  if(R.hayInicial)avisos.push(['info',`Posición inicial reconstruida al ${R.desde} (PDF menos movimientos): ${Object.keys(R.ini).length} especies, ARS ${nf(R.ars0,0)} y USD ${nf(R.usd0,2)} de efectivo. Entra como aporte en especie al inicio del período.`]);
+  const evs=Object.entries(R.eventos).filter(([t,e])=>e.length);if(evs.length)avisos.push(['info','Cambios de ratio / dividendos en acciones ajustados: '+evs.map(([t,e])=>e.map(x=>`${t} ${x.fecha} (×${nf(x.f,2)})`).join(', ')).join(' · ')+'. La tenencia anterior se expresa en unidades actuales para no generar saltos falsos.']);
+  if(R.negativos.length)avisos.push(['err','Inconsistencia: la posición inicial reconstruida da negativa en '+R.negativos.join(', ')+'. Revisá que estén todos los movimientos.']);
+  if(R.fixFondos)avisos.push(['info',`En el PDF, la línea "Fondos" muestra un fondo en dólares como si el precio fuera en pesos (USD ${nf(R.fixFondos/R.mepT,0)} de diferencia). El Total del resumen ya lo incluye bien; acá se valúa en dólares.`]);
+  $('alertas-real').innerHTML=avisos.map(([t,m])=>`<div class="alerta ${t==='err'?'err':t==='info'?'info':''}">${esc(m)}</div>`).join('')+(R.sinPrecio.length?`<div class="alerta err">Sin precio para valuar: ${R.sinPrecio.join(', ')}. Se valúan en cero mientras estuvieron en cartera.</div>`:'')+
+    (Object.entries(R.resid).some(([t,x])=>x>.06&&S.pos.secciones.some(se=>se.filas.some(f=>f.ticker===t)))?'<div class="alerta">Algún ratio inferido se aleja más de 6% del entero más cercano: revisalo en la tabla de ratios.</div>':'');
+}
+
+// ---------- benchmarks de asignación (cartera espejo con los mismos flujos) ----------
+const NOMBRES={SPY:'S&P 500',QQQ:'Nasdaq-100',DIA:'Dow Jones',IWM:'Russell 2000',EEM:'Emergentes',EWZ:'Brasil',GLD:'Oro',BIL:'Letras del Tesoro 1-3m',SHV:'Tesoro <1 año',SHY:'Tesoro 1-3 años',IEI:'Tesoro 3-7 años',IEF:'Tesoro 7-10 años',TLT:'Tesoro 20+ años',GOVT:'Tesoro total',TIP:'Tesoro ajustado por inflación',AGG:'Bonos EE.UU. agregado',BND:'Bonos EE.UU. total',LQD:'Corporativos grado inversión',HYG:'High yield',EMB:'Deuda emergente USD'};
+const BENCH_DEF=[[['SPY',100]],[['QQQ',100]],[['SPY',70],['IEF',30]],[['QQQ',70],['IEF',30]],[['SPY',60],['AGG',40]]];
+const PRESETS=[['100% S&P 500',[['SPY',100]]],['100% Nasdaq-100',[['QQQ',100]]],['70% S&P / 30% Tesoro 7-10',[['SPY',70],['IEF',30]]],['70% Nasdaq / 30% Tesoro 7-10',[['QQQ',70],['IEF',30]]],['60% S&P / 40% bonos agregado',[['SPY',60],['AGG',40]]],['50% S&P / 50% Tesoro 1-3',[['SPY',50],['SHY',50]]],['40% S&P / 60% Tesoro 7-10',[['SPY',40],['IEF',60]]],['60% S&P / 20% Tesoro / 20% oro',[['SPY',60],['IEF',20],['GLD',20]]],['100% Tesoro 7-10',[['IEF',100]]],['100% letras (cash USD)',[['BIL',100]]]];
+const COLORES_B=['#8a8984','#2a78d6','#eb6834','#9b59b6','#00a3a3','#c9a227','#d03b3b','#6b8e23'];
+function cargarBench(){try{const x=JSON.parse(localStorage.getItem('igz-bench')||'null');if(Array.isArray(x)&&x.length)return x;}catch(e){}return JSON.parse(JSON.stringify(BENCH_DEF));}
+function guardarBench(){try{localStorage.setItem('igz-bench',JSON.stringify(S.bench));}catch(e){}}
+const nombreBench=c=>c.map(([t,w])=>(c.length>1?w+'% ':'')+(NOMBRES[t]||t)).join(' / ')+(c.length===1?' (100%)':'');
+function calcBench(R,comp){
+  const ser=S.px.series,D=S.px.dates;const falt=comp.filter(([t])=>!ser[t]).map(([t])=>t);if(falt.length)return {falt};
+  const bs=d=>{let lo=0,hi=D.length-1,r=-1;while(lo<=hi){const m=(lo+hi)>>1;if(D[m]<=d){r=m;lo=m+1;}else hi=m-1;}return r;};
+  const P=(t,d)=>{let i=bs(d);while(i>=0&&ser[t].p[i]==null)i--;return i>=0?ser[t].p[i]:null;};
+  const sinHist=comp.filter(([t])=>P(t,R.dias[0])==null).map(([t])=>t);if(sinHist.length)return {falt:sinHist};
+  const tot=comp.reduce((a,[,w])=>a+w,0);const w=comp.map(([t,x])=>[t,x/tot]);
+  const r=[0];for(let i=1;i<R.dias.length;i++){let x=0;for(const [t,wi] of w)x+=wi*(P(t,R.dias[i])/P(t,R.dias[i-1])-1);r.push(x);} // rebalanceo diario a los pesos objetivo
+  const v=[];R.F.forEach((f,i)=>v.push(i?v[i-1]*(1+r[i])+f:f));
+  const idx=[100];for(let i=1;i<r.length;i++)idx.push(idx[i-1]*(1+r[i]));
+  const cfs=[];R.dias.forEach((d,i)=>{if(Math.abs(R.F[i])>1e-9)cfs.push({fecha:d,monto:-R.F[i]});});cfs.push({fecha:R.hasta,monto:v[v.length-1]});
+  const rr=r.slice(1);
+  return {v,vT:v[v.length-1],gan:v[v.length-1]-R.aportes,xirr:xirr(cfs),twr:idx[idx.length-1]/100-1,vol:std(rr)*Math.sqrt(252),dd:Math.min(...drawdown(idx))};
+}
+function renderBench(R){
+  if(!S.bench)S.bench=cargarBench();
+  const filas=[{n:'Cartera real',vT:R.vT,gan:R.ganancia,xirr:R.xirr,twr:R.twr,vol:R.m.vol,dd:R.m.maxDD,real:true}];
+  const avisos=[];
+  S.bench.forEach((c,i)=>{const b=calcBench(R,c);if(b.falt){avisos.push(nombreBench(c)+': sin precios de '+b.falt.join(', '));return;}filas.push({...b,n:nombreBench(c),i,color:COLORES_B[i%COLORES_B.length]});});
+  filas.push({n:'Dólares quietos (sin invertir)',vT:R.aportes,gan:0,xirr:0,twr:0,vol:0,dd:0,quieto:true});
+  $('tabla-espejo').innerHTML='<tr><th>Alternativa con los mismos aportes</th><th class="num">Valor hoy</th><th class="num">Ganancia</th><th class="num">XIRR anual</th><th class="num">TWR</th><th class="num">Volatilidad</th><th class="num">Máx. DD</th><th class="num">Cartera real vs alternativa</th><th></th></tr>'+
+    filas.map(f=>{const d=R.vT-f.vT;return `<tr${f.real?' style="font-weight:600"':''}><td>${f.color?`<i style="display:inline-block;width:10px;height:3px;background:${f.color};margin-right:6px;vertical-align:middle"></i>`:''}${esc(f.n)}</td><td class="num">USD ${nf(f.vT,0)}</td><td class="num">USD ${nf(f.gan,0)}</td><td class="num">${pct(f.xirr,1,true)}</td><td class="num">${f.quieto?'—':pct(f.twr,1,true)}</td><td class="num">${f.quieto?'—':pct(f.vol,1)}</td><td class="num">${f.quieto?'—':pct(f.dd,1)}</td><td class="num" style="color:${f.real?'inherit':d>=0?'#077a07':'#d03b3b'}">${f.real?'—':(d>=0?'+':'−')+'USD '+nf(Math.abs(d),0)+' ('+(R.xirr-f.xirr>=0?'+':'')+nf((R.xirr-f.xirr)*100,1)+' pp)'}</td><td class="no-print">${f.i!=null?`<button class="btn sec" style="padding:2px 8px" data-quitar="${f.i}" title="Quitar">×</button>`:''}</td></tr>`;}).join('');
+  $('tabla-espejo').querySelectorAll('[data-quitar]').forEach(b=>b.onclick=()=>{S.bench.splice(+b.dataset.quitar,1);guardarBench();renderBench(R);});
+  $('avisos-bench').innerHTML=avisos.map(a=>`<div class="alerta">${esc(a)}. Agregá el ticker a tickers.txt o esperá a que corra el workflow.</div>`).join('');
+  const b0=filas.find(f=>!f.real&&!f.quieto);
+  $('sub-espejo').textContent=b0?`Con los mismos ${R.nAport} aportes${R.transfUSD?' y la transferencia inicial':''}, en ${b0.n} hoy valdría USD ${nf(b0.vT,0)}: las decisiones tomadas ${R.vT>=b0.vT?'sumaron':'costaron'} USD ${nf(Math.abs(R.vT-b0.vT),0)} frente a esa alternativa.`:'';
+  const ds=[{label:'Cartera real',data:R.V,borderColor:C_CART,borderWidth:2.5,pointRadius:0},...filas.filter(f=>f.color).map(f=>({label:f.n,data:f.v,borderColor:f.color,borderWidth:1.5,pointRadius:0})),{label:'Aportes acumulados',data:R.aportAcum,borderColor:'#c8c7c2',borderDash:[3,3],borderWidth:1.5,pointRadius:0,stepped:true}];
+  grafico('ch-espejo',{type:'line',data:{labels:R.dias,datasets:ds},options:{maintainAspectRatio:false,interaction:{mode:'index',intersect:false},plugins:{tooltip:{callbacks:{label:c=>` ${c.dataset.label}: USD ${nf(c.raw,0)}`}}},scales:{x:{grid:sinGrid,ticks:ticksFecha},y:{grid:ejeGrid,ticks:{callback:v=>nf(v,0)}}}}});
+  // editor
+  const disp=Object.keys(S.px.series).sort((a,b)=>(NOMBRES[b]?1:0)-(NOMBRES[a]?1:0)||a.localeCompare(b));
+  const opts=sel=>disp.map(t=>`<option value="${t}"${t===sel?' selected':''}>${t}${NOMBRES[t]?' · '+NOMBRES[t]:''}</option>`).join('');
+  if(!$('bench-editor').dataset.ok){
+    $('bench-editor').dataset.ok=1;
+    $('bench-presets').innerHTML='<option value="">Elegí un modelo…</option>'+PRESETS.map((p,i)=>`<option value="${i}">${p[0]}</option>`).join('');
+    $('bench-filas').innerHTML=[['SPY',70],['IEF',30],['',0]].map(([t,w])=>`<div style="display:flex;gap:6px;margin-bottom:6px"><select class="b-tk"><option value="">—</option>${opts(t)}</select><input type="number" class="b-w" min="0" max="100" step="5" value="${w||''}" style="width:80px;min-width:0" placeholder="%"></div>`).join('');
+    $('bench-presets').onchange=e=>{const p=PRESETS[+e.target.value];if(!p)return;S.bench.push(JSON.parse(JSON.stringify(p[1])));guardarBench();e.target.value='';renderBench(S.ultimoR);};
+    $('bench-agregar').onclick=()=>{const c=[...$('bench-filas').children].map(d=>[d.querySelector('.b-tk').value,parseFloat(d.querySelector('.b-w').value)||0]).filter(([t,w])=>t&&w>0);
+      const tot=c.reduce((a,[,w])=>a+w,0);if(!c.length){$('bench-msg').textContent='Elegí al menos un activo con su porcentaje.';return;}
+      if(Math.abs(tot-100)>0.01){$('bench-msg').textContent=`Los porcentajes suman ${nf(tot,0)}%: tienen que sumar 100%.`;return;}
+      $('bench-msg').textContent='';S.bench.push(c);guardarBench();renderBench(S.ultimoR);};
+    $('bench-reset').onclick=()=>{S.bench=JSON.parse(JSON.stringify(BENCH_DEF));guardarBench();renderBench(S.ultimoR);};
+  }
+  S.ultimoR=R;
+}
+
+// ---------- vistas ----------
+function mostrarVista(v){if(v!=='adecuacion')v='analisis';S.vista=v;
+  document.querySelectorAll('[data-vista]').forEach(e=>e.classList.toggle('oculto',e.dataset.vista!==v));
+  document.querySelectorAll('#vistas button').forEach(b=>b.classList.toggle('on',b.dataset.v===v));
+  try{if(location.hash!=='#'+v)history.replaceState(null,'','#'+v);}catch(e){}
+  requestAnimationFrame(()=>Object.values(S.charts).forEach(c=>{try{c.resize();}catch(e){}}));}
+$('vistas').addEventListener('click',e=>{const b=e.target.closest('button');if(b)mostrarVista(b.dataset.v);});
+window.addEventListener('hashchange',()=>mostrarVista(location.hash.slice(1)));
+mostrarVista(location.hash.slice(1));
+
+// ---------- eventos ----------
+prepDrop('drop-pdf','in-pdf',leerPDF);prepDrop('drop-mov','in-mov',leerMov,true);prepDrop('drop-px','in-px',leerPx);
+$('seg-periodo').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;S.anios=b.dataset.a==='inicio'?'inicio':+b.dataset.a;[...$('seg-periodo').children].forEach(x=>x.classList.toggle('on',x===b));render();});
+$('seg-corr').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;S.corrModo=b.dataset.m;[...$('seg-corr').children].forEach(x=>x.classList.toggle('on',x===b));renderCorr();});
+$('seg-orden').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;S.orden=b.dataset.o;[...$('seg-orden').children].forEach(x=>x.classList.toggle('on',x===b));renderCorr();});
+$('in-rf').addEventListener('change',()=>{const v=parseFloat($('in-rf').value);if(isFinite(v)){S.rf=v/100;render();}});
+$('in-perfil').addEventListener('change',()=>{S.perfil=$('in-perfil').value;render();});
+$('btn-reset-lim').addEventListener('click',()=>{S.limites=JSON.parse(JSON.stringify(PERFILES_DEF));guardarLimites();render();});
+if(window.PRELOAD){ // versión con los datos del cliente ya cargados
+  const P=window.PRELOAD;S.pos=P.pos;S.mov=P.mov;S.fx=P.fx||null;periodoInicio();
+  ['drop-pdf','drop-mov'].forEach(id=>$(id).classList.add('ok'));
+  setEstado('st-pdf',`${P.pos.cuenta} · ${P.pos.fecha} · precargado`,'ok');
+  setEstado('st-mov',`${P.mov.filas.length} movimientos · ${P.mov.desde} a ${P.mov.hasta} · precargado`,'ok');
+  usarPrecios(P.px,'precargados');
+} else bajarPrecios();
+
+</script>
+</body>
+</html>
